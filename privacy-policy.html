@@ -72,16 +72,14 @@ http://www.templatemo.com/tm-490-comila
                                 <h4>Personal Information</h4>
                             </p>
                             <p>
-                                You do not need to give us your name, email address or phone number to play. Ordinary single-player games stay on your device. The information we receive comes from ranked leaderboards, online play and notifications, as described below.
+                                You do not need to give us your name, email address or phone number to play. Ranked Singleplayer hands are uploaded to our servers, as described below. Other Singleplayer hands stay on your device unless you send a support report. If you send a support report, it is linked to your account ID with our server, which is anonymous unless you sign in, and stored with any details you type. See <a href="#support-reports">Support Reports</a> below.
+                            </p>
+                            <h4>Ranked Leaderboards and Your Guest Account</h4>
+                            <p>
+                                When ranked play is enabled and you have accepted the current Terms of Service, starting a ranked Singleplayer game or opening online play (Quick Match or private rooms) creates or reuses an anonymous guest account for you with Google Firebase Authentication. The account is a random identifier. It does not contain your name, email address or phone number.
                             </p>
                             <p>
-                                <h4>Ranked Leaderboards and Your Guest Account</h4>
-                            </p>
-                            <p>
-                                When you have accepted the current Terms of Service and start a ranked game, or open online play (Quick Match or private rooms), the application creates an anonymous guest account for you with Google Firebase Authentication. The account is a random identifier. It does not contain your name, email address or phone number.
-                            </p>
-                            <p>
-                                For ranked play, our servers store, linked to that guest account:
+                                For ranked Singleplayer and Multiplayer play, our servers store, linked to that guest account:
                             </p>
                             <ul>
                                 <li>the hands you finish, including the tiles dealt, the moves played, the house rules and the result, so that we can check that each score is genuine;</li>
@@ -90,32 +88,24 @@ http://www.templatemo.com/tm-490-comila
                                 <li>a record of how many hands you recently uploaded, used to limit abuse.</li>
                             </ul>
                             <p>
-                                Leaderboards are public. Other players can see your display name, your score, your position and the tiles and score breakdown of your best winning hand for a day, week or month. They are shown with a random public player identifier, never with your guest account identifier or device information. Display names that contain offensive words are partly hidden with asterisks.
+                                Singleplayer and Multiplayer each have public leaderboards for the best hands of a day, week and month. Other players can see your display name, your score, your position and the tiles and score breakdown of your best winning hand for a day, week or month. They are shown with a random public player identifier, never with your guest account identifier or device information. Display names that contain offensive words are partly hidden with asterisks.
                             </p>
-                            <p>
-                                <h4>Online Multiplayer</h4>
-                            </p>
+                            <h4>Online Multiplayer</h4>
                             <p>
                                 When you play online (Quick Match or private rooms), the display name you choose and your in-game actions are sent to our game server and shown to the other players in your game.
                             </p>
                             <p>
                                 If you have a guest account, the application also sends a sign-in token for it to our game server, so that your online hands can be credited to your account on the Multiplayer leaderboards. Our game server then links that account to your device identifier, an anonymous identifier for this installation of the application and the seat you play in each game. We use this link to credit scores to the right player and to stop one player from taking over another player's seat. Other players never see your account, device or installation identifiers.
                             </p>
+                            <h4>Notifications</h4>
                             <p>
-                                <h4>Notifications</h4>
+                                If you allow turn-reminder notifications, our servers store a notification token for your device. Apple Push Notification service or Firebase Cloud Messaging provides this token, and our servers use it only to send you those notifications. You can turn these notifications off in the application or in your device settings.
                             </p>
+                            <h4>Deleting Your Ranked Account</h4>
                             <p>
-                                If you allow notifications, for example for turn reminders or for leaderboard alerts when another player overtakes you, our servers store a notification token for your device. Apple Push Notification service or Firebase Cloud Messaging provides this token, and our servers use it only to send you those notifications. You can turn these notifications off in the application or in your device settings.
+                                You can delete your ranked guest account at any time in the application, under Options. Deleting it permanently removes your scores, hand records, leaderboard entries, public display name and the guest account itself. It also stops any further scores from being credited to that account. The removal from public leaderboards starts straight away, and the rest finishes in the background, usually within minutes. If you later play ranked or online again, the application creates a new, unrelated guest account. If you cannot use the application to delete your account, contact us at contact@playleh.com.
                             </p>
-                            <p>
-                                <h4>Deleting Your Ranked Account</h4>
-                            </p>
-                            <p>
-                                You can delete your ranked guest account at any time in the application, under Options. Deleting it permanently removes your scores, hand records, leaderboard entries, public display name, leaderboard alert settings and the guest account itself. It also stops any further scores from being credited to that account. The removal from public leaderboards starts straight away, and the rest finishes in the background, usually within minutes. If you later play ranked or online again, the application creates a new, unrelated guest account. If you cannot use the application to delete your account, contact us at contact@playleh.com.
-                            </p>
-                            <p>
-                                <h4>How Long We Keep Ranked Data</h4>
-                            </p>
+                            <h4>How Long We Keep Ranked Data</h4>
                             <p>
                                 We keep your ranked data for as long as your guest account exists, so that past daily, weekly and monthly leaderboards stay accurate. When you delete your ranked account, we delete this data as described above. We may keep a record that the account was deleted, without any scores or display name, so that it cannot be credited again.
                             </p>
@@ -150,6 +140,30 @@ http://www.templatemo.com/tm-490-comila
                                 Guest accounts are provided by Google Firebase Authentication. To protect the leaderboards from modified applications, the application may also use Firebase App Check, which relies on Apple App Attest or Google Play Integrity to confirm that requests come from a genuine copy of the application. The usage of this information by the Third-Party provider is not covered within this policy. Refer to the link below for more information:
                             </p>
                             <p><a href="https://firebase.google.com/support/privacy">https://firebase.google.com/support/privacy</a></p>
+                            <p>
+                                <h4 id="support-reports">Support Reports</h4>
+                            </p>
+                            <p>
+                                In a game's Summary, <strong>Help with this hand</strong> lets you send us a report about a hand. Nothing is sent until you tap <strong>Send report</strong>. A report contains:
+                            </p>
+                            <ul style="color: #828282; letter-spacing: 0.8px; line-height: 28px;">
+                                <li>the category you choose and any details you type (up to 300 characters);</li>
+                                <li>the hand and the moment in that hand that you selected;</li>
+                                <li>app and device facts: app version and build, platform and operating system version, device model (when available), language and region setting, game mode, and how completely the game was recorded;</li>
+                                <li>this game's available recorded hands and actions from your device, and, for online games where available, our game server's record of the reported hand. The server's record includes every player's tiles, the wall and each player's actions. Other players are identified by seat, not by display name.</li>
+                            </ul>
+                            <p>
+                                Reports do not include your advertising ID, precise location, contacts, email address, device serial number, screenshots or data from other apps. Another player in your online game can send a report that includes the server's record of a hand you played.
+                            </p>
+                            <p>
+                                Each report is linked to the account ID the app uses with our server, so the app can confirm that the report arrived. That ID is anonymous unless you have signed in to the app. You do not need to sign in to send a report. Reports are stored privately in Singapore, in Google Cloud services (Firebase), and can be read only by our support staff. They are never shown to other players or published. We use reports to investigate the problem you describe and to improve the game. We may not reply to every report.
+                            </p>
+                            <p>
+                                A report, including its game history, expires 30 days after our server receives it, and our regular cleanup then deletes it. After a report is deleted, we keep only a minimal record of its report ID and a pseudonymised (one-way hashed) form of your account ID, with none of the report's content, so the same report cannot be sent again. We keep this minimal record indefinitely. So that a report can include a hand, our game server keeps a separate private copy of some online hands for support in memory only, until the next hand starts, the game closes or 10 minutes after the hand ends. This support copy is stored only if a player in that game reports the hand. The stored copy is attached to that report and follows the report's 30-day period. A temporary copy used while attaching it expires 24 hours after the hand ends, and our regular cleanup then deletes it. If our staff save a private copy of a specific report to investigate it, they delete that copy within 30 days. A report that has not finished sending stays on your device for up to 7 days. You can remove it sooner with <strong>Manage saved reports</strong>.
+                            </p>
+                            <p>
+                                To ask us to delete a report sooner, email contact@playleh.com with the report reference that the app shows after you send it. If you played in a game that another player reported, email us with the approximate date and time of the game to ask about, or object to, our use of your hands and actions in that report. Any such report is deleted 30 days after we receive it. You can also email us to ask for a copy of, or a correction to, personal data we hold about you.
+                            </p>
                             <p>
                                 <h4>Data Security</h4>
                             </p>
