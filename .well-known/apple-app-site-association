@@ -11,7 +11,19 @@
             "comment": "Matches any URL with a fragment that equals no_universal_links and instructs the system not to open it as a universal link."
           },
           {
-            "/": "/events/first-bite-week"
+            "/": "/events/first-bite-week",
+            "?": "?*",
+            "exclude": true,
+            "comment": "Keep tracked event links on the web. The game accepts only the bare event URL."
+          },
+          {
+            "/": "/events/first-bite-week",
+            "#": "?*",
+            "exclude": true
+          },
+          {
+            "/": "/events/first-bite-week",
+            "comment": "Leave the separate .html share and update address in the browser."
           },
           {
             "/": "/joinLobby",

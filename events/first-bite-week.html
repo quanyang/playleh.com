@@ -7,8 +7,9 @@
     <meta name="description" content="Meet Cat and Mouse, Chicken and Centipede, and East’s two Flowers in three guided hands of Singapore mahjong.">
     <meta property="og:title" content="First Bite Week · MahjongLeh">
     <meta property="og:image" content="https://playleh.com/events/first-bite-week.jpg">
-    <meta property="og:url" content="https://playleh.com/events/first-bite-week">
-    <link rel="canonical" href="https://playleh.com/events/first-bite-week">
+    <!-- Share the browser-only .html address so older apps cannot swallow update instructions. -->
+    <meta property="og:url" content="https://playleh.com/events/first-bite-week.html">
+    <link rel="canonical" href="https://playleh.com/events/first-bite-week.html">
     <link rel="icon" href="../favicon.ico">
     <style>
         * { box-sizing: border-box }
@@ -94,9 +95,9 @@
                 <h1 id="title">First Bite Week</h1>
                 <p id="intro">Which pairs score before the hand ends? Try three guided hands with Cat and Mouse, Chicken and Centipede, and East’s two Flowers.</p>
                 <a class="open" id="open" href="mahjongleh://events/first-bite-week">Open MahjongLeh</a>
-                <p class="guide" id="guide">Check event availability in the game. If the event doesn’t open, install or update MahjongLeh, then try the button again.</p>
+                <p class="guide" id="guide">You’ll need MahjongLeh 1.55 or later. After installing or updating, return to this page and tap “Open MahjongLeh” to see if the event is live.</p>
                 <div class="stores">
-                    <a href="https://apps.apple.com/sg/app/mahjongleh/id1546705439"><img src="../images/badge.png" alt="App Store" width="160" height="54"></a>
+                    <a href="https://apps.apple.com/app/mahjongleh/id1546705439"><img src="../images/badge.png" alt="App Store" width="160" height="54"></a>
                     <a href="https://play.google.com/store/apps/details?id=com.playleh.mahjongleh"><img src="../images/google-play-badge.png" alt="Google Play" width="576" height="180"></a>
                 </div>
             </div>
@@ -110,14 +111,14 @@
                 title: '咬到体验周',
                 intro: '还没胡牌，哪些牌配成对就能得分？跟着三局练习，试试猫配老鼠、公鸡配蜈蚣，再来找出东家的两张本位花。',
                 open: '打开 MahjongLeh',
-                guide: '请在游戏中查看活动是否开放。如果打不开活动，请先安装或更新 MahjongLeh，再点一次上方的按钮。'
+                guide: '需要 MahjongLeh 1.55 或更高版本。安装或更新后，请回到本页，点击“打开 MahjongLeh”查看活动是否已开放。'
             },
             id: {
                 language: 'Bahasa',
                 title: 'Pekan Gigitan Pertama',
                 intro: 'Pasangan mana yang bisa memberi poin sebelum putaran berakhir? Coba tiga latihan dengan Kucing dan Tikus, Ayam dan Kelabang, serta dua Bunga milik Timur.',
                 open: 'Buka MahjongLeh',
-                guide: 'Periksa ketersediaan acara di dalam game. Jika acara tidak terbuka, instal atau perbarui MahjongLeh, lalu coba lagi tombol di atas.'
+                guide: 'Perlu MahjongLeh versi 1.55 atau lebih baru. Setelah menginstal atau memperbarui aplikasi, kembali ke halaman ini dan ketuk “Buka MahjongLeh” untuk melihat apakah acara sudah dimulai.'
             }
         }
         const fields = ['title', 'intro', 'open', 'guide'].map(id => document.getElementById(id))
