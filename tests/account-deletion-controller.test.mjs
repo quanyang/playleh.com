@@ -581,3 +581,105 @@ test("the unconfigured page evaluates without starting any provider imports", as
     await new Promise(resolve => setImmediate(resolve));
     assert.deepEqual(imports, []);
 });
+
+for (const file of ["index.html", "privacy-policy.html", "terms-of-service.html"]) {
+    test(`${file} provides a deletion route without a script-dependent overlay`, () => {
+        const html = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+        assert.match(html, /href="(?:https:\/\/playleh\.com\/)?account-deletion\.html"/);
+        assert.equal(html.match(/class="[^"]*\bpreloader\b[^"]*"/)?.[0], undefined);
+        if (file === "privacy-policy.html") {
+            const deletion = readFileSync(new URL("../account-deletion.html", import.meta.url), "utf8");
+            assert.match(deletion, /href="privacy-policy\.html#deletion"/);
+            assert.match(html, /id="deletion"/);
+        }
+        if (file === "terms-of-service.html") {
+            assert.match(html, /<p id="updated-at">Updated at 01-12-2026<\/p>/);
+        }
+    });
+}
+
+function lostDeletionResponse({ appleLinked = false, cleanupFails = false, cleanupNeedsApple = false } = {}) {
+    const original = { uid: "original" };
+    const other = { uid: "unrelated" };
+    const empty = { uid: "new-empty" };
+    let current = original;
+    const subject = fixture({
+        isCurrentUser(user) { return user === current; },
+        async signIn(provider) {
+            subject.calls.push(`sign-in:${provider}:${current.uid}`);
+            return {
+                user: current,
+                accountStatus: current === empty ? "new" : "existing",
+                appleLinked: current === original && appleLinked,
+            };
+        },
+        async deleteFirebaseUser(user) {
+            subject.calls.push(`delete:${user.uid}`);
+            throw new Error("response lost after deletion");
+        },
+        async discardNewAccount(candidate) {
+            subject.calls.push(`discard:${candidate.user.uid}`);
+            if (cleanupFails) {
+                throw new DeletionWorkflowError("new-account-cleanup-failed", {
+                    appleRevocationPending: cleanupNeedsApple,
+                });
+            }
+            return { appleRevocationPending: cleanupNeedsApple };
+        },
+    });
+    return {
+        ...subject,
+        async start() {
+            await subject.workflow.signIn("google");
+            await assert.rejects(subject.workflow.deleteAccount(), error =>
+                error.code === "firebase-delete-failed" && error.preparationCompleted
+                && error.appleRevocationPending === appleLinked);
+            await subject.workflow.reset();
+        },
+        retryNew() { current = empty; return subject.workflow.signIn("google"); },
+        retryOther() { current = other; return subject.workflow.signIn("google"); },
+    };
+}
+
+test("a new user on retry after 204 and a lost Firebase response leaves deletion uncertain", async () => {
+    for (const appleLinked of [false, true]) {
+        const subject = lostDeletionResponse({ appleLinked });
+        await subject.start();
+        assert.deepEqual(await subject.retryNew(), {
+            kind: "recovery-uncertain",
+            appleRevocationPending: appleLinked,
+        });
+        assert.equal(subject.workflow.hasVerifiedSession, false);
+        assert.equal(subject.workflow.recoveryPending, true);
+        await assert.rejects(subject.workflow.deleteAccount(), { code: "sign-in-required" });
+        await assert.rejects(subject.retryOther(), { code: "different-account" });
+        await assert.rejects(subject.workflow.deleteAccount(), { code: "sign-in-required" });
+        assert.deepEqual(subject.calls, [
+            "sign-in:google:original", "fresh-token", "prepare", "delete:original", "sign-out",
+            "sign-out", "sign-in:google:new-empty", "discard:new-empty", "sign-in:google:unrelated", "sign-out",
+        ]);
+    }
+});
+
+test("an unrelated existing user cannot clear the original Apple follow-up during recovery", async () => {
+    const subject = lostDeletionResponse({ appleLinked: true });
+    await subject.start();
+    await assert.rejects(subject.retryOther(), { code: "different-account", appleRevocationPending: true });
+    assert.equal(subject.workflow.hasVerifiedSession, false);
+    assert.deepEqual(await subject.retryNew(), { kind: "recovery-uncertain", appleRevocationPending: true });
+});
+
+test("failed empty-user cleanup during recovery keeps Apple guidance from either account", async () => {
+    for (const appleLinked of [true, false]) {
+        const subject = lostDeletionResponse({ appleLinked, cleanupFails: true, cleanupNeedsApple: !appleLinked });
+        await subject.start();
+        await assert.rejects(subject.retryNew(), { code: "recovery-cleanup-failed", appleRevocationPending: true });
+        assert.equal(subject.workflow.hasVerifiedSession, false);
+        assert.equal(subject.workflow.recoveryPending, true);
+        await assert.rejects(subject.workflow.deleteAccount(), { code: "sign-in-required" });
+        assert.deepEqual(subject.calls, [
+            "sign-in:google:original", "fresh-token", "prepare", "delete:original", "sign-out",
+            "sign-out", "sign-in:google:new-empty", "discard:new-empty", "sign-out",
+        ]);
+    }
+});

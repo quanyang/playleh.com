@@ -87,6 +87,7 @@ export function createDeletionWorkflow(dependencies) {
     let session = null;
     // Scope recovery to this open page. Never persist a UID, provider result or bearer.
     let pendingUID = null;
+    let pendingAppleRevocation = false;
     const cooldowns = new Map();
     let busy = false;
     const now = dependencies.now ?? (() => performance.now());
@@ -143,14 +144,17 @@ export function createDeletionWorkflow(dependencies) {
                     } catch (error) {
                         session = null;
                         await bestEffortSignOut(dependencies);
-                        throw new DeletionWorkflowError("new-account-cleanup-failed", {
-                            appleRevocationPending: error instanceof DeletionWorkflowError
-                                && error.appleRevocationPending,
+                        const code = pendingUID !== null ? "recovery-cleanup-failed" : "new-account-cleanup-failed";
+                        throw new DeletionWorkflowError(code, {
+                            appleRevocationPending: pendingAppleRevocation
+                                || (error instanceof DeletionWorkflowError && error.appleRevocationPending),
                         });
                     }
+                    // A previous delete may have succeeded despite a lost reply. Cleaning
+                    // up this empty user tells us nothing about the original account.
                     return {
-                        kind: "account-not-found",
-                        appleRevocationPending: cleanup.appleRevocationPending === true,
+                        kind: pendingUID !== null ? "recovery-uncertain" : "account-not-found",
+                        appleRevocationPending: pendingAppleRevocation || cleanup.appleRevocationPending === true,
                     };
                 }
                 const uid = candidate.user.uid;
@@ -160,7 +164,9 @@ export function createDeletionWorkflow(dependencies) {
                 }
                 if (pendingUID !== null && uid !== pendingUID) {
                     await bestEffortSignOut(dependencies);
-                    throw new DeletionWorkflowError("different-account");
+                    throw new DeletionWorkflowError("different-account", {
+                        appleRevocationPending: pendingAppleRevocation,
+                    });
                 }
                 session = {
                     uid,
@@ -222,21 +228,20 @@ export function createDeletionWorkflow(dependencies) {
                 }
 
                 pendingUID = activeSession.uid;
-                requireCurrent(activeSession.user, true, activeSession.appleLinked);
-                // A second linked provider does not supply Apple's revocation token.
-                let appleRevocationPending = activeSession.appleLinked && activeSession.provider !== "apple";
-                if (activeSession.provider === "apple") {
-                    if (activeSession.appleAccessToken == null) {
-                        appleRevocationPending = true;
-                    } else {
-                        try {
-                            await dependencies.revokeAppleAccessToken(activeSession.appleAccessToken);
-                        } catch {
-                            appleRevocationPending = true;
-                        }
+                // Keep the original account's follow-up across sign-outs and retries.
+                // Only an Apple sign-in for this owner supplies a revocation token.
+                pendingAppleRevocation ||= activeSession.appleLinked;
+                requireCurrent(activeSession.user, true, pendingAppleRevocation);
+                if (activeSession.provider === "apple" && activeSession.appleAccessToken != null) {
+                    try {
+                        await dependencies.revokeAppleAccessToken(activeSession.appleAccessToken);
+                        pendingAppleRevocation = false;
+                    } catch {
+                        // The manual Apple step remains necessary.
                     }
                 }
 
+                const appleRevocationPending = pendingAppleRevocation;
                 requireCurrent(activeSession.user, true, appleRevocationPending);
                 try {
                     await dependencies.deleteFirebaseUser(activeSession.user);
@@ -250,6 +255,7 @@ export function createDeletionWorkflow(dependencies) {
                 }
                 session = null;
                 pendingUID = null;
+                pendingAppleRevocation = false;
                 await bestEffortSignOut(dependencies);
                 return { kind: "deleted", appleRevocationPending };
             });

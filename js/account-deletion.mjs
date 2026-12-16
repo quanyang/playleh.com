@@ -163,18 +163,39 @@ function enableSignIn() {
     elements.useDifferentAccount.addEventListener("click", resetFlow);
 }
 
+function appleFollowUpNote(outcome) {
+    return outcome.appleRevocationPending
+        ? " Remove MahjongLeh in your Apple Account settings if still connected."
+        : "";
+}
+
+function showRecoverySupport(outcome, cleanupConfirmed) {
+    elements.signInPanel.hidden = true;
+    showStatus(
+        "We could not confirm whether your original account was deleted. "
+        + (cleanupConfirmed
+            ? "We removed the empty account created by this sign-in. "
+            : "We also could not confirm removal of the empty account created by this sign-in. ")
+        + "Please use the email link below to ask PlayLeh support to check your request."
+        + appleFollowUpNote(outcome),
+        "error",
+    );
+}
+
 async function beginSignIn(provider) {
     setBusy(true);
     showStatus("Opening secure sign-in…");
     try {
         const result = await workflow.signIn(provider);
+        if (result.kind === "recovery-uncertain") {
+            showRecoverySupport(result, true);
+            return;
+        }
         if (result.kind === "account-not-found") {
             showStatus(
                 "No existing MahjongLeh account was linked to that provider account. "
                 + "The new empty sign-in account was removed. Try the provider and account used in MahjongLeh."
-                + (result.appleRevocationPending
-                    ? " Apple authorization may still need to be removed from your Apple Account settings."
-                    : ""),
+                + appleFollowUpNote(result),
                 "error",
             );
             return;
@@ -192,6 +213,10 @@ async function beginSignIn(provider) {
         document.querySelector("#confirmation-title")?.focus();
     } catch (error) {
         logLoopbackDiagnostic(error);
+        if (error instanceof DeletionWorkflowError && error.code === "recovery-cleanup-failed") {
+            showRecoverySupport(error, false);
+            return;
+        }
         showStatus(messageForError(error), "error");
     } finally {
         setBusy(false);
@@ -218,7 +243,7 @@ async function completeDeletion() {
             showStatus(
                 "Your request was recorded. We could not confirm that your account was deleted. "
                 + "Sign in again with the same account and retry."
-                + (error.appleRevocationPending ? " Remove MahjongLeh in your Apple Account settings if still connected." : ""),
+                + appleFollowUpNote(error),
                 "error",
             );
         } else {
@@ -302,7 +327,8 @@ function showStatus(message, kind = "info") {
 function messageForError(error) {
     if (error instanceof DeletionWorkflowError) {
         if (error.code === "different-account") {
-            return "This is a different account. Sign in with the account that started the request. To delete another account, start a separate request in a new tab.";
+            return "This is a different account. Sign in with the account that started the request. To delete another account, start a separate request in a new tab."
+                + appleFollowUpNote(error);
         }
         if (error.code === "operation-in-progress") {
             return "Another account operation is already in progress.";
@@ -312,9 +338,7 @@ function messageForError(error) {
         }
         if (error.code === "new-account-cleanup-failed") {
             return "This provider was not linked to an existing MahjongLeh account, and the new empty sign-in account could not be cleaned up automatically. Contact PlayLeh support before retrying."
-                + (error.appleRevocationPending
-                    ? " Apple authorization may also need to be removed from your Apple Account settings."
-                    : "");
+                + appleFollowUpNote(error);
         }
         if (error.code === "session-changed" || error.code === "sign-in-required") {
             return "The in-memory sign-in changed. Sign in again before retrying.";
