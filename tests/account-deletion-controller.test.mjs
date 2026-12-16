@@ -1,0 +1,583 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+import {
+    DeletionWorkflowError,
+    createDeletionWorkflow,
+    deletionEndpointFor,
+    diagnosticCodeFor,
+    fetchWithTimeout,
+} from "../js/account-deletion-controller.mjs";
+
+function fixture(overrides = {}) {
+    const calls = [];
+    const user = { uid: "opaque-test-user" };
+    const dependencies = {
+        async signIn(provider) {
+            calls.push(`sign-in:${provider}`);
+            return { accountStatus: "existing", user, appleAccessToken: "apple-token" };
+        },
+        async discardNewAccount() {
+            calls.push("discard-new");
+            return { appleRevocationPending: false };
+        },
+        isCurrentUser(candidate) { return candidate === user; },
+        async getFreshIDToken() {
+            calls.push("fresh-token");
+            return "firebase-token";
+        },
+        async prepareDeletion(token) {
+            assert.equal(token, "firebase-token");
+            calls.push("prepare");
+            return { status: 204 };
+        },
+        async revokeAppleAccessToken() {
+            calls.push("revoke-apple");
+        },
+        async deleteFirebaseUser(receivedUser) {
+            assert.equal(receivedUser, user);
+            calls.push("delete-firebase");
+        },
+        async signOut() {
+            calls.push("sign-out");
+        },
+        ...overrides,
+    };
+    return { calls, user, workflow: createDeletionWorkflow(dependencies) };
+}
+
+test("endpoint selection permits only canonical production and loopback origins", () => {
+    assert.equal(
+        deletionEndpointFor(new URL("https://playleh.com/account-deletion.html")),
+        "https://mahjong-go.playleh.com/v1/account",
+    );
+    assert.equal(
+        deletionEndpointFor(new URL("http://127.0.0.1:8081/account-deletion.html")),
+        "http://127.0.0.1:8080/v1/account",
+    );
+    assert.equal(
+        deletionEndpointFor(new URL("http://localhost:8081/account-deletion.html")),
+        "http://localhost:8080/v1/account",
+    );
+    assert.equal(deletionEndpointFor(new URL("http://[::1]:8081/account-deletion.html")), null);
+    assert.equal(deletionEndpointFor(new URL("https://preview.playleh.com")), null);
+    assert.equal(deletionEndpointFor(new URL("https://playleh.com.evil.example")), null);
+    assert.equal(deletionEndpointFor(new URL("http://playleh.com")), null);
+});
+
+test("static CSP permits every selected loopback backend and no refused IPv6 backend", () => {
+    const page = readFileSync(new URL("../account-deletion.html", import.meta.url), "utf8");
+    assert.match(page, /connect-src[^"]*http:\/\/127\.0\.0\.1:8080/);
+    assert.match(page, /connect-src[^"]*http:\/\/localhost:8080/);
+    assert.doesNotMatch(page, /\[::1\]/);
+});
+
+test("portable request timeout aborts fetch and returns a stable workflow error", async () => {
+    let abortCalled = false;
+    let scheduledDelay = null;
+    let clearTimerArgument = null;
+    let rejectFetch;
+    const fakeSignal = { aborted: false };
+    class FakeAbortController {
+        signal = fakeSignal;
+
+        abort() {
+            abortCalled = true;
+            fakeSignal.aborted = true;
+            rejectFetch(new Error("browser-specific abort text with user@example.com"));
+        }
+    }
+    const fetchPromise = fetchWithTimeout(
+        (_input, init) => {
+            assert.equal(init.signal, fakeSignal);
+            return new Promise((_resolve, reject) => {
+                rejectFetch = reject;
+            });
+        },
+        "http://127.0.0.1:8080/v1/account",
+        { method: "DELETE" },
+        30_000,
+        {
+            AbortController: FakeAbortController,
+            setTimeout(callback, delay) {
+                scheduledDelay = delay;
+                queueMicrotask(callback);
+                return 42;
+            },
+            clearTimeout(timerID) {
+                clearTimerArgument = timerID;
+            },
+        },
+    );
+
+    await assert.rejects(
+        fetchPromise,
+        (error) => error instanceof DeletionWorkflowError
+            && error.code === "request-timeout"
+            && !error.message.includes("user@example.com"),
+    );
+    assert.equal(scheduledDelay, 30_000);
+    assert.equal(abortCalled, true);
+    assert.equal(clearTimerArgument, 42);
+});
+
+test("portable request timeout clears its timer after a successful response", async () => {
+    let passedSignal = null;
+    let clearedTimerID = null;
+    const response = { status: 204 };
+
+    const actual = await fetchWithTimeout(
+        async (_input, init) => {
+            passedSignal = init.signal;
+            return response;
+        },
+        "https://mahjong-go.playleh.com/v1/account",
+        { method: "DELETE" },
+        123,
+        {
+            AbortController,
+            setTimeout() {
+                return 7;
+            },
+            clearTimeout(timerID) {
+                clearedTimerID = timerID;
+            },
+        },
+    );
+
+    assert.equal(actual, response);
+    assert.ok(passedSignal);
+    assert.equal(clearedTimerID, 7);
+});
+
+test("diagnostics expose only stable codes and never provider messages or identifiers", () => {
+    assert.equal(diagnosticCodeFor({
+        code: "auth/network-request-failed",
+        message: "UID abc123 belongs to user@example.com",
+        customData: { message: "token secret-token" },
+    }), "auth/network-request-failed");
+    assert.equal(diagnosticCodeFor(new DeletionWorkflowError("backend-rejected")), "workflow/backend-rejected");
+    assert.equal(diagnosticCodeFor({
+        code: "auth/user@example.com",
+        name: "FirebaseError",
+        message: "secret-token",
+    }), "FirebaseError");
+    assert.equal(diagnosticCodeFor({
+        code: "user@example.com",
+        name: "not safe either",
+        message: "secret-token",
+    }), "unknown");
+});
+
+test("Google deletion verifies backend before deleting Firebase", async () => {
+    const subject = fixture();
+    assert.deepEqual(await subject.workflow.signIn("google"), { kind: "ready", provider: "google" });
+    assert.equal(subject.workflow.hasVerifiedSession, true);
+    assert.deepEqual(await subject.workflow.deleteAccount(), {
+        kind: "deleted",
+        appleRevocationPending: false,
+    });
+    assert.deepEqual(subject.calls, [
+        "sign-in:google",
+        "fresh-token",
+        "prepare",
+        "delete-firebase",
+        "sign-out",
+    ]);
+    assert.equal(subject.workflow.hasVerifiedSession, false);
+});
+
+test("Apple revocation happens after backend preparation and before Firebase deletion", async () => {
+    const subject = fixture();
+    await subject.workflow.signIn("apple");
+    assert.deepEqual(await subject.workflow.deleteAccount(), {
+        kind: "deleted",
+        appleRevocationPending: false,
+    });
+    assert.deepEqual(subject.calls, [
+        "sign-in:apple",
+        "fresh-token",
+        "prepare",
+        "revoke-apple",
+        "delete-firebase",
+        "sign-out",
+    ]);
+});
+
+test("Apple revocation failure is disclosed but does not strand Firebase deletion", async () => {
+    const subject = fixture({
+        async revokeAppleAccessToken() {
+            subject.calls.push("revoke-apple");
+            throw new Error("provider unavailable");
+        },
+    });
+    await subject.workflow.signIn("apple");
+    assert.deepEqual(await subject.workflow.deleteAccount(), {
+        kind: "deleted",
+        appleRevocationPending: true,
+    });
+    assert.deepEqual(subject.calls.slice(-3), ["revoke-apple", "delete-firebase", "sign-out"]);
+});
+
+test("missing Apple access token requires manual follow-up", async () => {
+    const subject = fixture({
+        async signIn(provider) {
+            subject.calls.push(`sign-in:${provider}`);
+            return { accountStatus: "existing", user: subject.user, appleAccessToken: null };
+        },
+    });
+    await subject.workflow.signIn("apple");
+    const result = await subject.workflow.deleteAccount();
+    assert.equal(result.appleRevocationPending, true);
+    assert.equal(subject.calls.includes("revoke-apple"), false);
+});
+
+test("wrong provider new account is discarded and never reaches backend", async () => {
+    const subject = fixture({
+        async signIn(provider) {
+            subject.calls.push(`sign-in:${provider}`);
+            return { accountStatus: "new", user: subject.user };
+        },
+    });
+    assert.deepEqual(await subject.workflow.signIn("google"), {
+        kind: "account-not-found",
+        appleRevocationPending: false,
+    });
+    assert.deepEqual(subject.calls, ["sign-in:google", "discard-new"]);
+    assert.equal(subject.workflow.hasVerifiedSession, false);
+    await assert.rejects(
+        subject.workflow.deleteAccount(),
+        (error) => error instanceof DeletionWorkflowError && error.code === "sign-in-required",
+    );
+});
+
+test("wrong Apple account reports incomplete provider revocation without touching backend", async () => {
+    const subject = fixture({
+        async signIn(provider) {
+            subject.calls.push(`sign-in:${provider}`);
+            return {
+                accountStatus: "new",
+                user: subject.user,
+                appleAccessToken: "new-apple-token",
+            };
+        },
+        async discardNewAccount() {
+            subject.calls.push("discard-new");
+            return { appleRevocationPending: true };
+        },
+    });
+    assert.deepEqual(await subject.workflow.signIn("apple"), {
+        kind: "account-not-found",
+        appleRevocationPending: true,
+    });
+    assert.deepEqual(subject.calls, ["sign-in:apple", "discard-new"]);
+    assert.equal(subject.workflow.hasVerifiedSession, false);
+});
+
+test("failed wrong-account cleanup never proceeds or reports the intended account deleted", async () => {
+    const subject = fixture({
+        async signIn(provider) {
+            subject.calls.push(`sign-in:${provider}`);
+            return { accountStatus: "new", user: subject.user };
+        },
+        async discardNewAccount() {
+            subject.calls.push("discard-new");
+            throw new Error("Firebase unavailable");
+        },
+    });
+    await assert.rejects(
+        subject.workflow.signIn("google"),
+        (error) => error instanceof DeletionWorkflowError
+            && error.code === "new-account-cleanup-failed",
+    );
+    assert.deepEqual(subject.calls, ["sign-in:google", "discard-new", "sign-out"]);
+    assert.equal(subject.workflow.hasVerifiedSession, false);
+});
+
+test("failed wrong Apple cleanup preserves manual revocation guidance", async () => {
+    const subject = fixture({
+        async signIn(provider) {
+            subject.calls.push(`sign-in:${provider}`);
+            return { accountStatus: "new", user: subject.user, appleAccessToken: "apple-token" };
+        },
+        async discardNewAccount() {
+            subject.calls.push("discard-new");
+            throw new DeletionWorkflowError("new-account-cleanup-failed", {
+                appleRevocationPending: true,
+            });
+        },
+    });
+    await assert.rejects(
+        subject.workflow.signIn("apple"),
+        (error) => error instanceof DeletionWorkflowError
+            && error.code === "new-account-cleanup-failed"
+            && error.appleRevocationPending,
+    );
+    assert.deepEqual(subject.calls, ["sign-in:apple", "discard-new", "sign-out"]);
+});
+
+test("unknown account status fails closed and clears Firebase sign-in", async () => {
+    const subject = fixture({
+        async signIn(provider) {
+            subject.calls.push(`sign-in:${provider}`);
+            return { accountStatus: "unknown", user: subject.user };
+        },
+    });
+    await assert.rejects(
+        subject.workflow.signIn("google"),
+        (error) => error instanceof DeletionWorkflowError && error.code === "account-status-unknown",
+    );
+    assert.deepEqual(subject.calls, ["sign-in:google", "sign-out"]);
+    assert.equal(subject.workflow.hasVerifiedSession, false);
+});
+
+test("backend rejection never revokes provider or deletes Firebase account", async () => {
+    const subject = fixture({
+        async prepareDeletion() {
+            subject.calls.push("prepare");
+            return { status: 503 };
+        },
+    });
+    await subject.workflow.signIn("apple");
+    await assert.rejects(
+        subject.workflow.deleteAccount(),
+        (error) => error instanceof DeletionWorkflowError
+            && error.code === "backend-rejected"
+            && error.status === 503,
+    );
+    assert.deepEqual(subject.calls, ["sign-in:apple", "fresh-token", "prepare"]);
+    assert.equal(subject.workflow.hasVerifiedSession, true);
+});
+
+test("Firebase deletion failure is partial, never reported as complete, and requires a fresh sign-in", async () => {
+    const subject = fixture({
+        async deleteFirebaseUser() {
+            subject.calls.push("delete-firebase");
+            throw new Error("Firebase unavailable");
+        },
+    });
+    await subject.workflow.signIn("google");
+    await assert.rejects(
+        subject.workflow.deleteAccount(),
+        (error) => error instanceof DeletionWorkflowError
+            && error.code === "firebase-delete-failed"
+            && error.preparationCompleted,
+    );
+    assert.deepEqual(subject.calls, [
+        "sign-in:google",
+        "fresh-token",
+        "prepare",
+        "delete-firebase",
+        "sign-out",
+    ]);
+    assert.equal(subject.workflow.hasVerifiedSession, false);
+});
+
+test("concurrent operations are rejected without starting a second provider flow", async () => {
+    let releaseSignIn;
+    const subject = fixture({
+        signIn(provider) {
+            subject.calls.push(`sign-in:${provider}`);
+            return new Promise((resolve) => {
+                releaseSignIn = () => resolve({
+                    accountStatus: "existing",
+                    user: subject.user,
+                    appleAccessToken: null,
+                });
+            });
+        },
+    });
+    const first = subject.workflow.signIn("google");
+    await assert.rejects(
+        subject.workflow.signIn("apple"),
+        (error) => error instanceof DeletionWorkflowError && error.code === "operation-in-progress",
+    );
+    releaseSignIn();
+    await first;
+    assert.deepEqual(subject.calls, ["sign-in:google"]);
+});
+
+test("a changed account invalidates the verified session before any further step", async () => {
+    for (const boundary of ["token", "request", "revoke"]) {
+        let current = true;
+        const subject = fixture({
+            isCurrentUser(user) { return user === subject.user && current; },
+            async getFreshIDToken() {
+                if (boundary === "token") current = false;
+                return "fresh";
+            },
+            async prepareDeletion() {
+                subject.calls.push("prepare");
+                if (boundary === "request") current = false;
+                return { status: 204 };
+            },
+            async revokeAppleAccessToken() {
+                subject.calls.push("revoke");
+                current = false;
+            },
+        });
+        await subject.workflow.signIn("apple");
+        await assert.rejects(subject.workflow.deleteAccount(),
+            error => error.code === "session-changed" &&
+                error.preparationCompleted === (boundary !== "token"));
+        assert.equal(subject.workflow.hasVerifiedSession, false);
+        assert.equal(subject.calls.includes("delete-firebase"), false);
+        assert.equal(subject.calls.includes("prepare"), boundary !== "token");
+        assert.equal(subject.calls.includes("revoke"), boundary === "revoke");
+        assert.equal(subject.calls.at(-1), "sign-out");
+    }
+});
+
+test("a throttled account cannot immediately repeat a request, then can retry", async () => {
+    let now = 0;
+    let attempts = 0;
+    const subject = fixture({
+        now: () => now,
+        async prepareDeletion() {
+            attempts++;
+            if (attempts === 1) return new Response(null, { status: 429, headers: { "Retry-After": "3" } });
+            return { status: 204 };
+        },
+    });
+    await subject.workflow.signIn("google");
+    await assert.rejects(subject.workflow.deleteAccount(), error =>
+        error.status === 429 && error.retryAfterSeconds === 3);
+    now = 2999;
+    await assert.rejects(subject.workflow.deleteAccount(), error =>
+        error.status === 429 && error.retryAfterSeconds === 1);
+    assert.equal(attempts, 1);
+    now = 3000;
+    assert.equal((await subject.workflow.deleteAccount()).kind, "deleted");
+    assert.equal(attempts, 2);
+});
+
+test("Google sign-in with Apple also linked reports the manual Apple step", async () => {
+    const subject = fixture({
+        async signIn() {
+            return { user: subject.user, accountStatus: "existing", appleLinked: true };
+        },
+    });
+    await subject.workflow.signIn("google");
+    const result = await subject.workflow.deleteAccount();
+    assert.equal(result.appleRevocationPending, true);
+    assert.equal(subject.calls.includes("revoke-apple"), false);
+    assert.deepEqual(subject.calls, ["fresh-token", "prepare", "delete-firebase", "sign-out"]);
+});
+
+test("uncertain requests never report that server data is unchanged", async () => {
+    const text = readFileSync(new URL("../js/account-deletion.mjs", import.meta.url), "utf8");
+    assert.doesNotMatch(text, /Nothing was deleted|Your account was not deleted/);
+});
+
+test("the release gate precedes SDK loading and the page retains a script-free request path", () => {
+    const bootstrap = readFileSync(new URL("../js/account-deletion-bootstrap.mjs", import.meta.url), "utf8");
+    const page = readFileSync(new URL("../account-deletion.html", import.meta.url), "utf8");
+    assert.match(bootstrap, /const firebaseConfig = null;/);
+    assert.match(page, /mailto:contact@playleh.com/);
+    assert.match(page, /Options/);
+    assert.doesNotMatch(page, /googletagmanager|analytics\.js|doubleclick|firebasejs[^"]+\.js"/);
+});
+
+test("a rejected refresh or deletion checks the session even on the failure path", async () => {
+    for (const step of ["refresh", "request", "late-503"]) {
+        let current = true;
+        const subject = fixture({
+            isCurrentUser() { return current; },
+            async getFreshIDToken() {
+                if (step !== "refresh") return "synthetic";
+                current = false;
+                throw new Error("refresh failed");
+            },
+            async prepareDeletion() {
+                current = false;
+                if (step === "request") throw new Error("connection lost");
+                return new Response(null, { status: 503, headers: { "Retry-After": "7" } });
+            },
+        });
+        await subject.workflow.signIn("google");
+        await assert.rejects(subject.workflow.deleteAccount(), error => {
+            if (step === "request") return error.code === "preparation-unknown";
+            if (step === "late-503") return error.status === 503 && error.retryAfterSeconds === 7;
+            return error.code === "session-changed";
+        });
+        assert.equal(subject.workflow.hasVerifiedSession, false);
+        assert.deepEqual(subject.calls, ["sign-in:google", "sign-out"]);
+    }
+});
+
+test("a failed or uncertain deletion belongs to the initiating account after reauthentication", async () => {
+    for (const step of ["request", "late-503", "Firebase"]) {
+        let now = 0;
+        let uid = "A";
+        let attempt = 0;
+        const subject = fixture({
+            now: () => now,
+            isCurrentUser(user) { return user.uid === uid; },
+            async signIn() { return { user: { uid }, accountStatus: "existing" }; },
+            async prepareDeletion() {
+                if (++attempt === 1 && step === "late-503") {
+                    return new Response(null, { status: 503, headers: { "Retry-After": "10" } });
+                }
+                if (attempt === 1 && step === "request") throw new Error("connection lost");
+                return { status: 204 };
+            },
+            async deleteFirebaseUser(user) {
+                assert.equal(user.uid, "A");
+                if (attempt === 1) throw new Error("Firebase unavailable");
+            },
+        });
+        await subject.workflow.signIn("google");
+        await assert.rejects(subject.workflow.deleteAccount());
+        await subject.workflow.reset();
+        uid = "B";
+        await assert.rejects(subject.workflow.signIn("google"), error => error.code === "different-account");
+        assert.equal(subject.workflow.hasVerifiedSession, false);
+        uid = "A";
+        await subject.workflow.signIn("google");
+        if (step === "late-503") {
+            now = 2000;
+            await assert.rejects(subject.workflow.deleteAccount(),
+                error => error.status === 503 && error.retryAfterSeconds === 8);
+        }
+        assert.equal(attempt, 1);
+        now = 11000;
+        assert.equal((await subject.workflow.deleteAccount()).kind, "deleted");
+        uid = "B";
+        assert.equal((await subject.workflow.signIn("google")).kind, "ready");
+    }
+});
+
+test("a reset does not remove the per-account cooldown or impose it on a different account", async () => {
+    let uid = "A";
+    const subject = fixture({
+        now: () => 1000,
+        isCurrentUser(user) { return user.uid === uid; },
+        async signIn() { return { user: { uid }, accountStatus: "existing" }; },
+        async prepareDeletion() {
+            return uid === "A" ? new Response(null, { status: 429 }) : { status: 204 };
+        },
+        async deleteFirebaseUser(user) { assert.equal(user.uid, "B"); },
+    });
+    await subject.workflow.signIn("google");
+    await assert.rejects(subject.workflow.deleteAccount(), error => error.status === 429);
+    await subject.workflow.reset();
+    await subject.workflow.signIn("google");
+    await assert.rejects(subject.workflow.deleteAccount(), error => error.retryAfterSeconds === 3);
+    assert.equal(subject.calls.filter(c => c === "fresh-token").length, 1);
+    uid = "B";
+    await subject.workflow.signIn("google");
+    assert.equal((await subject.workflow.deleteAccount()).kind, "deleted");
+});
+
+test("the unconfigured page evaluates without starting any provider imports", async () => {
+    const { runInNewContext } = await import("node:vm");
+    const source = readFileSync(new URL("../js/account-deletion-bootstrap.mjs", import.meta.url), "utf8");
+    const imports = [];
+    const page = {};
+    runInNewContext(source, { window: { self: page, top: page } }, {
+        importModuleDynamically(specifier) { imports.push(specifier); throw new Error("unexpected remote module"); },
+    });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(imports, []);
+});
