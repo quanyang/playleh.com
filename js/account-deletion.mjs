@@ -270,6 +270,8 @@ async function resetToSignIn() {
     elements.deletePhrase.value = "";
     elements.acknowledge.checked = false;
     updateDeleteAvailability();
+    // Keep the error banner in view while restoring the keyboard entry point.
+    document.querySelector("#sign-in-title")?.focus({ preventScroll: true });
 }
 
 function updateDeleteAvailability() {
