@@ -97,6 +97,21 @@ const nonCreatingSignInErrors = new Set([
     "auth/operation-not-allowed",
 ]);
 
+function retryDelaySeconds(response, wallNow = Date.now) {
+    const value = response.headers?.get("Retry-After")?.trim() ?? "";
+    if (/^[0-9]+$/.test(value)) {
+        const seconds = Number(value);
+        if (Number.isSafeInteger(seconds * 1000)) return seconds;
+    }
+    // Convert HTTP dates once, then keep counting down on the monotonic clock.
+    // Avoid Date.parse's permissive interpretation of bare numbers and local dates.
+    if (/^[A-Za-z]{3}, \d{2} [A-Za-z]{3} \d{4} \d{2}:\d{2}:\d{2} GMT$/.test(value)) {
+        const deadline = Date.parse(value);
+        if (Number.isFinite(deadline)) return Math.max(0, Math.ceil((deadline - wallNow()) / 1000));
+    }
+    return 3;
+}
+
 export function createDeletionWorkflow(dependencies) {
     let session = null;
     // Scope recovery to this open page. Never persist a UID, provider result or bearer.
@@ -259,8 +274,7 @@ export function createDeletionWorkflow(dependencies) {
                     if (![401, 403, 429].includes(response.status)) pendingUID = activeSession.uid;
                     let seconds = 0;
                     if (response.status === 429 || response.status === 503) {
-                        const value = response.headers?.get("Retry-After") ?? "";
-                        seconds = /^[1-9][0-9]{0,6}$/.test(value) ? Number(value) : 3;
+                        seconds = retryDelaySeconds(response, dependencies.wallNow);
                         cooldowns.set(activeSession.uid, { retryAt: now() + seconds * 1000, status: response.status });
                     }
                     throw new DeletionWorkflowError("backend-rejected", {

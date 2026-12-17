@@ -83,7 +83,7 @@ const workflow = createDeletionWorkflow({
             : null;
         return {
             user: result.user,
-            appleLinked: result.user.providerData.some(item => item.providerId === "apple.com"),
+            appleLinked: provider === "apple" || result.user.providerData.some(item => item.providerId === "apple.com"),
             accountStatus: typeof additionalInfo?.isNewUser !== "boolean"
                 ? "unknown"
                 : additionalInfo.isNewUser ? "new" : "existing",
@@ -352,7 +352,10 @@ function messageForError(error) {
             }
             if (error.status === 429 || error.status === 503) {
                 const reason = error.status === 429 ? "Too many attempts." : "Some deletion steps may already be complete.";
-                return reason + " Wait " + error.retryAfterSeconds + " seconds and retry with the same account.";
+                const seconds = error.retryAfterSeconds;
+                if (!seconds) return reason + " Retry with the same account.";
+                return reason + " Wait " + seconds + (seconds === 1 ? " second" : " seconds")
+                    + " and retry with the same account.";
             }
             return "Some steps may already be complete. Retry with the same account or contact support.";
         }

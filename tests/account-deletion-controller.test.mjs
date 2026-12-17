@@ -814,3 +814,26 @@ test("a later rejection preserves recorded deletion and the Apple reminder until
     assert.equal(subject.workflow.preparationRecorded, false);
     assert.equal(subject.workflow.appleRevocationPending, false);
 });
+
+test("Retry-After dates and padded seconds become monotonic cooldowns", async () => {
+    for (const [status, value] of [[503, "Thu, 17 Dec 2026 09:01:00 GMT"], [429, "0060"]]) {
+        let elapsed = 0;
+        let attempts = 0;
+        const subject = fixture({
+            now: () => elapsed,
+            wallNow: () => Date.UTC(2026, 11, 17, 9, 0, 0) + 10 * elapsed,
+            async prepareDeletion() {
+                if (++attempts === 1) return new Response(null, { status, headers: { "Retry-After": value } });
+                return { status: 204 };
+            },
+        });
+        await subject.workflow.signIn("google");
+        await assert.rejects(subject.workflow.deleteAccount(), { status, retryAfterSeconds: 60 });
+        elapsed = 10_000;
+        await assert.rejects(subject.workflow.deleteAccount(), { status, retryAfterSeconds: 50 });
+        assert.equal(attempts, 1);
+        elapsed = 60_000;
+        assert.equal((await subject.workflow.deleteAccount()).kind, "deleted");
+        assert.equal(attempts, 2);
+    }
+});
