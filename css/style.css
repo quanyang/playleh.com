@@ -51,6 +51,15 @@ strong {
   font-weight: 700;
 }
 
+.account-deletion-notice {
+  color: #434343;
+}
+
+.account-deletion-notice a {
+  color: #095889;
+  text-decoration: underline;
+}
+
 #updated-at {
   color: #B80000;
 }

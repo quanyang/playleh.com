@@ -570,16 +570,40 @@ test("a reset does not remove the per-account cooldown or impose it on a differe
     assert.equal((await subject.workflow.deleteAccount()).kind, "deleted");
 });
 
-test("the unconfigured page evaluates without starting any provider imports", async () => {
+test("bootstrap loads the provider module only on a configured, eligible page", async () => {
     const { runInNewContext } = await import("node:vm");
     const source = readFileSync(new URL("../js/account-deletion-bootstrap.mjs", import.meta.url), "utf8");
-    const imports = [];
-    const page = {};
-    runInNewContext(source, { window: { self: page, top: page } }, {
-        importModuleDynamically(specifier) { imports.push(specifier); throw new Error("unexpected remote module"); },
-    });
-    await new Promise(resolve => setImmediate(resolve));
-    assert.deepEqual(imports, []);
+    // Without VM module flags Node can reject import() before calling a loader hook.
+    // Intercept at the call site and verify the observer on the enabled path too.
+    const observed = source.replace(/\bimport\s*\(/g, "loadModule(");
+    const configured = observed.replace("const firebaseConfig = null;", "const firebaseConfig = {};");
+    async function run(script, origin, embedded = false) {
+        const calls = [];
+        const page = {};
+        runInNewContext(script, {
+            window: { self: page, top: embedded ? {} : page, location: new URL(origin) },
+            document: { querySelector: () => null },
+            async loadModule(specifier) {
+                calls.push(specifier);
+                return { deletionEndpointFor, start() { calls.push("start"); } };
+            },
+        });
+        await new Promise(resolve => setImmediate(resolve));
+        return calls;
+    }
+    const controller = "./account-deletion-controller.mjs";
+    assert.deepEqual(await run(observed, "https://playleh.com"), []);
+    assert.deepEqual(await run(configured, "https://playleh.com", true), []);
+    assert.deepEqual(await run(configured, "https://preview.playleh.com"), [controller]);
+    assert.deepEqual(await run(configured, "https://playleh.com"), [controller, "./account-deletion.mjs", "start"]);
+});
+
+test("provider requests can identify the origin while deletion suppresses the referrer", () => {
+    const html = readFileSync(new URL("../account-deletion.html", import.meta.url), "utf8");
+    const adapter = readFileSync(new URL("../js/account-deletion.mjs", import.meta.url), "utf8");
+    assert.match(html, /<meta name="referrer" content="strict-origin">/);
+    const request = adapter.slice(adapter.indexOf("async prepareDeletion("), adapter.indexOf("async revokeAppleAccessToken("));
+    assert.match(request, /method: "DELETE".*referrerPolicy: "no-referrer"/s);
 });
 
 for (const file of ["index.html", "privacy-policy.html", "terms-of-service.html"]) {
