@@ -83,10 +83,25 @@ export function diagnosticCodeFor(error) {
     return "unknown";
 }
 
+// These popup outcomes do not indicate that a provider account was created.
+// A lost result is different: the next popup may now report an existing account.
+const nonCreatingSignInErrors = new Set([
+    "auth/popup-blocked",
+    "auth/popup-closed-by-user",
+    "auth/cancelled-popup-request",
+    "auth/user-cancelled",
+    "auth/account-exists-with-different-credential",
+    "auth/web-storage-unsupported",
+    "auth/operation-not-supported-in-this-environment",
+    "auth/unauthorized-domain",
+    "auth/operation-not-allowed",
+]);
+
 export function createDeletionWorkflow(dependencies) {
     let session = null;
     // Scope recovery to this open page. Never persist a UID, provider result or bearer.
     let pendingUID = null;
+    let preparationRecorded = false;
     let pendingAppleRevocation = false;
     // A provider can present an unremoved empty account as existing on a later sign-in.
     // Keep this page on the support route even after a reset.
@@ -129,6 +144,14 @@ export function createDeletionWorkflow(dependencies) {
             return pendingUID !== null;
         },
 
+        get preparationRecorded() {
+            return preparationRecorded;
+        },
+
+        get appleRevocationPending() {
+            return pendingAppleRevocation;
+        },
+
         async signIn(provider) {
             return exclusively(async () => {
                 if (signInFailure) throw signInFailure;
@@ -139,8 +162,15 @@ export function createDeletionWorkflow(dependencies) {
                     session = null;
                     await bestEffortSignOut(dependencies);
                 }
-                const candidate = await dependencies.signIn(provider);
-                if (candidate.accountStatus === "new") {
+                let candidate;
+                try {
+                    candidate = await dependencies.signIn(provider);
+                } catch (error) {
+                    if (nonCreatingSignInErrors.has(error?.code)) throw error;
+                    // Use the same support-only path as missing account metadata.
+                    candidate = null;
+                }
+                if (candidate?.accountStatus === "new") {
                     let cleanup;
                     try {
                         // Never remove a stale user. A lost session also leaves cleanup unresolved.
@@ -163,11 +193,11 @@ export function createDeletionWorkflow(dependencies) {
                         appleRevocationPending: pendingAppleRevocation || cleanup.appleRevocationPending === true,
                     };
                 }
-                const uid = candidate.user?.uid;
-                if (candidate.accountStatus !== "existing" || typeof uid !== "string" || uid.length === 0) {
+                const uid = candidate?.user?.uid;
+                if (candidate?.accountStatus !== "existing" || typeof uid !== "string" || uid.length === 0) {
                     await bestEffortSignOut(dependencies);
                     signInFailure = new DeletionWorkflowError("account-status-unknown", {
-                        appleRevocationPending: pendingAppleRevocation || provider === "apple" || candidate.appleLinked === true,
+                        appleRevocationPending: pendingAppleRevocation || provider === "apple" || candidate?.appleLinked === true,
                     });
                     throw signInFailure;
                 }
@@ -224,8 +254,9 @@ export function createDeletionWorkflow(dependencies) {
                     throw new DeletionWorkflowError("preparation-unknown");
                 }
                 if (response.status !== 204) {
-                    // Network proxies may return a 5xx after a durable backend step.
-                    if (response.status >= 500) pendingUID = activeSession.uid;
+                    // Only explicit authentication, permission and rate rejections
+                    // exclude durable work. A proxy may replace a successful reply.
+                    if (![401, 403, 429].includes(response.status)) pendingUID = activeSession.uid;
                     let seconds = 0;
                     if (response.status === 429 || response.status === 503) {
                         const value = response.headers?.get("Retry-After") ?? "";
@@ -238,6 +269,7 @@ export function createDeletionWorkflow(dependencies) {
                 }
 
                 pendingUID = activeSession.uid;
+                preparationRecorded = true;
                 // Keep the original account's follow-up across sign-outs and retries.
                 // Only an Apple sign-in for this owner supplies a revocation token.
                 pendingAppleRevocation ||= activeSession.appleLinked;
@@ -265,6 +297,7 @@ export function createDeletionWorkflow(dependencies) {
                 }
                 session = null;
                 pendingUID = null;
+                preparationRecorded = false;
                 pendingAppleRevocation = false;
                 await bestEffortSignOut(dependencies);
                 return { kind: "deleted", appleRevocationPending };

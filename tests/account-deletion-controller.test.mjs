@@ -747,3 +747,70 @@ test("unknown account metadata on recovery retains the original Apple follow-up"
     assert.equal(subject.workflow.recoveryPending, true);
     assert.equal(subject.workflow.hasVerifiedSession, false);
 });
+
+test("a lost provider response cannot turn an empty account into a verified one", async () => {
+    for (const code of ["auth/network-request-failed", "auth/internal-error", undefined]) {
+        let attempts = 0;
+        const subject = fixture({
+            async signIn() {
+                if (++attempts === 1) throw Object.assign(new Error("lost provider result"), { code });
+                return { user: subject.user, accountStatus: "existing" };
+            },
+        });
+        const unknown = { code: "account-status-unknown", appleRevocationPending: true };
+        await assert.rejects(subject.workflow.signIn("apple"), unknown);
+        await assert.rejects(subject.workflow.signIn("apple"), unknown);
+        await assert.rejects(subject.workflow.deleteAccount(), { code: "sign-in-required" });
+        assert.equal(attempts, 1);
+        assert.deepEqual(subject.calls, ["sign-out"]);
+    }
+});
+
+test("a blocked or cancelled popup still allows sign-in", async () => {
+    for (const code of ["auth/popup-blocked", "auth/popup-closed-by-user", "auth/user-cancelled"]) {
+        let attempts = 0;
+        const subject = fixture({
+            async signIn() {
+                if (++attempts === 1) throw Object.assign(new Error("no sign-in"), { code });
+                return { user: subject.user, accountStatus: "existing" };
+            },
+        });
+        await assert.rejects(subject.workflow.signIn("google"), { code });
+        assert.equal((await subject.workflow.signIn("google")).kind, "ready");
+        assert.equal(attempts, 2);
+    }
+});
+
+test("only definite backend rejections allow switching accounts after a request", async () => {
+    for (const status of [200, 202, 401, 403, 408, 429, 502]) {
+        const subject = fixture({ async prepareDeletion() { return { status }; } });
+        await subject.workflow.signIn("google");
+        await assert.rejects(subject.workflow.deleteAccount(), { status });
+        await subject.workflow.reset();
+        assert.equal(subject.workflow.recoveryPending, ![401, 403, 429].includes(status), String(status));
+        assert.equal(subject.calls.includes("delete-firebase"), false);
+    }
+});
+
+test("a later rejection preserves recorded deletion and the Apple reminder until completion", async () => {
+    let status = 204;
+    let attempts = 0;
+    const subject = fixture({
+        async signIn() { return { user: subject.user, accountStatus: "existing", appleLinked: true }; },
+        async prepareDeletion() { return { status }; },
+        async deleteFirebaseUser() {
+            if (++attempts === 1) throw new Error("lost response");
+        },
+    });
+    await subject.workflow.signIn("google");
+    await assert.rejects(subject.workflow.deleteAccount(), { code: "firebase-delete-failed" });
+    await subject.workflow.signIn("google");
+    status = 403;
+    await assert.rejects(subject.workflow.deleteAccount(), { status });
+    assert.equal(subject.workflow.preparationRecorded, true);
+    assert.equal(subject.workflow.appleRevocationPending, true);
+    status = 204;
+    assert.deepEqual(await subject.workflow.deleteAccount(), { kind: "deleted", appleRevocationPending: true });
+    assert.equal(subject.workflow.preparationRecorded, false);
+    assert.equal(subject.workflow.appleRevocationPending, false);
+});

@@ -163,22 +163,14 @@ function enableSignIn() {
     elements.useDifferentAccount.addEventListener("click", resetFlow);
 }
 
-function appleFollowUpNote(outcome) {
-    return outcome.appleRevocationPending
-        ? " Remove MahjongLeh in your Apple Account settings if still connected."
-        : "";
-}
-
 function showRecoverySupport(outcome, cleanupConfirmed) {
     elements.signInPanel.hidden = true;
     showStatus(
-        "We could not confirm whether your original account was deleted. "
-        + (cleanupConfirmed
+        (cleanupConfirmed
             ? "We removed the empty account created by this sign-in. "
             : "We also could not confirm removal of the empty account created by this sign-in. ")
-        + "Please use the email link below to ask PlayLeh support to check your request."
-        + appleFollowUpNote(outcome),
-        "error",
+        + "Please use the email link below to ask PlayLeh support to check your request.",
+        "error", outcome,
     );
 }
 
@@ -194,9 +186,8 @@ async function beginSignIn(provider) {
         if (result.kind === "account-not-found") {
             showStatus(
                 "No existing MahjongLeh account was linked to that provider account. "
-                + "The new empty sign-in account was removed. Try the provider and account used in MahjongLeh."
-                + appleFollowUpNote(result),
-                "error",
+                + "The new empty sign-in account was removed. Try the provider and account used in MahjongLeh.",
+                "error", result,
             );
             return;
         }
@@ -221,7 +212,7 @@ async function beginSignIn(provider) {
             && (error.code === "new-account-cleanup-failed" || error.code === "account-status-unknown")) {
             elements.signInPanel.hidden = true;
         }
-        showStatus(messageForError(error), "error");
+        showStatus(messageForError(error), "error", error);
     } finally {
         setBusy(false);
     }
@@ -244,17 +235,12 @@ async function completeDeletion() {
     } catch (error) {
         if (error instanceof DeletionWorkflowError && error.preparationCompleted) {
             await resetToSignIn();
-            showStatus(
-                "Your request was recorded. We could not confirm that your account was deleted. "
-                + "Sign in again with the same account and retry."
-                + appleFollowUpNote(error),
-                "error",
-            );
+            showStatus("Sign in again with the same account and retry.", "error");
         } else {
             elements.acknowledge.checked = false;
             elements.deletePhrase.value = "";
             elements.useDifferentAccount.textContent = workflow.recoveryPending ? "Sign in again" : "Use a different account";
-            showStatus(messageForError(error), "error");
+            showStatus(messageForError(error), "error", error);
             if (!workflow.hasVerifiedSession || error?.status === 401 || error?.code === "sign-in-required") {
                 await resetToSignIn();
             }
@@ -314,7 +300,15 @@ function disableInteractiveControls() {
     elements.useDifferentAccount.disabled = true;
 }
 
-function showStatus(message, kind = "info") {
+function showStatus(message, kind = "info", outcome = null) {
+    if (workflow.preparationRecorded) {
+        message = "Your request was recorded. Deletion of your original account is still unconfirmed. " + message;
+    } else if (workflow.recoveryPending) {
+        message = "We cannot confirm deletion of your original account. " + message;
+    }
+    if (workflow.appleRevocationPending || outcome?.appleRevocationPending === true) {
+        message += " If MahjongLeh is still connected after deletion, remove it in your Apple Account settings.";
+    }
     elements.status.className = kind === "error"
         ? "status status-error"
         : kind === "success" ? "status status-success" : "status";
@@ -332,20 +326,16 @@ function showStatus(message, kind = "info") {
 function messageForError(error) {
     if (error instanceof DeletionWorkflowError) {
         if (error.code === "different-account") {
-            return "This is a different account. Sign in with the account that started the request. To delete another account, start a separate request in a new tab."
-                + appleFollowUpNote(error);
+            return "This is a different account. Sign in with the account that started the request. To delete another account, start a separate request in a new tab.";
         }
         if (error.code === "operation-in-progress") {
             return "Another account operation is already in progress.";
         }
         if (error.code === "account-status-unknown") {
-            return (workflow.recoveryPending ? "We still cannot confirm deletion of your original account. " : "")
-                + "We could not verify whether this account was already linked to MahjongLeh. Please email PlayLeh support below before retrying."
-                + appleFollowUpNote(error);
+            return "We could not verify whether this account was already linked to MahjongLeh. Please email PlayLeh support below before retrying.";
         }
         if (error.code === "new-account-cleanup-failed") {
-            return "This provider was not linked to an existing MahjongLeh account, and the new empty sign-in account could not be cleaned up automatically. Contact PlayLeh support before retrying."
-                + appleFollowUpNote(error);
+            return "This provider was not linked to an existing MahjongLeh account, and the new empty sign-in account could not be cleaned up automatically. Contact PlayLeh support before retrying.";
         }
         if (error.code === "session-changed" || error.code === "sign-in-required") {
             return "The in-memory sign-in changed. Sign in again before retrying.";
@@ -364,7 +354,7 @@ function messageForError(error) {
                 const reason = error.status === 429 ? "Too many attempts." : "Some deletion steps may already be complete.";
                 return reason + " Wait " + error.retryAfterSeconds + " seconds and retry with the same account.";
             }
-            return "We could not confirm deletion. Some steps may already be complete. Retry with the same account or contact support.";
+            return "Some steps may already be complete. Retry with the same account or contact support.";
         }
     }
     const code = typeof error?.code === "string" ? error.code : "";
