@@ -140,10 +140,11 @@ export function createDeletionWorkflow(dependencies) {
                     await bestEffortSignOut(dependencies);
                 }
                 const candidate = await dependencies.signIn(provider);
-                requireCurrent(candidate.user);
                 if (candidate.accountStatus === "new") {
                     let cleanup;
                     try {
+                        // Never remove a stale user. A lost session also leaves cleanup unresolved.
+                        requireCurrent(candidate.user, false, provider === "apple" || candidate.appleLinked === true);
                         cleanup = await dependencies.discardNewAccount(candidate);
                     } catch (error) {
                         session = null;
@@ -162,12 +163,15 @@ export function createDeletionWorkflow(dependencies) {
                         appleRevocationPending: pendingAppleRevocation || cleanup.appleRevocationPending === true,
                     };
                 }
-                const uid = candidate.user.uid;
+                const uid = candidate.user?.uid;
                 if (candidate.accountStatus !== "existing" || typeof uid !== "string" || uid.length === 0) {
                     await bestEffortSignOut(dependencies);
-                    signInFailure = new DeletionWorkflowError("account-status-unknown");
+                    signInFailure = new DeletionWorkflowError("account-status-unknown", {
+                        appleRevocationPending: pendingAppleRevocation || provider === "apple" || candidate.appleLinked === true,
+                    });
                     throw signInFailure;
                 }
+                requireCurrent(candidate.user);
                 if (pendingUID !== null && uid !== pendingUID) {
                     await bestEffortSignOut(dependencies);
                     throw new DeletionWorkflowError("different-account", {

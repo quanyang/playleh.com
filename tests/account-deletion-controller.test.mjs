@@ -586,7 +586,12 @@ for (const file of ["index.html", "privacy-policy.html", "terms-of-service.html"
     test(`${file} provides a deletion route without a script-dependent overlay`, () => {
         const html = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
         assert.match(html, /href="(?:https:\/\/playleh\.com\/)?account-deletion\.html"/);
-        if (file !== "index.html") assert.match(html, /main menu.*Options.*About &amp; privacy.*Delete account/);
+        if (file === "index.html") {
+            const navigation = html.slice(html.indexOf("<footer>"), html.indexOf("account-deletion.html"));
+            assert.doesNotMatch(navigation, /class="[^"]*\bwow\b/);
+        } else {
+            assert.match(html, /ranked guest account.*main menu.*Options.*About &amp; privacy.*Delete account/);
+        }
         assert.equal(html.match(/class="[^"]*\bpreloader\b[^"]*"/)?.[0], undefined);
         if (file === "privacy-policy.html") {
             const deletion = readFileSync(new URL("../account-deletion.html", import.meta.url), "utf8");
@@ -707,3 +712,38 @@ for (const status of ["new", "unknown"]) {
         assert.deepEqual(subject.calls, ["sign-out", "sign-out"]);
     });
 }
+
+test("losing the popup session cannot turn an unverified account into a deletion candidate", async () => {
+    for (const accountStatus of ["new", "unknown"]) {
+        let current = false;
+        const subject = fixture({
+            isCurrentUser() { return current; },
+            async signIn() {
+                return { user: subject.user, accountStatus: current ? "existing" : accountStatus };
+            },
+        });
+        const code = accountStatus === "new" ? "new-account-cleanup-failed" : "account-status-unknown";
+        await assert.rejects(subject.workflow.signIn("apple"), { code, appleRevocationPending: true });
+        current = true;
+        await assert.rejects(subject.workflow.signIn("apple"), { code });
+        assert.deepEqual(subject.calls, ["sign-out"]);
+    }
+});
+
+test("unknown account metadata on recovery retains the original Apple follow-up", async () => {
+    let retry = false;
+    const subject = fixture({
+        async signIn() {
+            return { user: subject.user, accountStatus: retry ? "unknown" : "existing", appleLinked: !retry };
+        },
+        async deleteFirebaseUser() { throw new Error("response lost"); },
+    });
+    await subject.workflow.signIn("google");
+    await assert.rejects(subject.workflow.deleteAccount(), { code: "firebase-delete-failed" });
+    retry = true;
+    await assert.rejects(subject.workflow.signIn("google"), {
+        code: "account-status-unknown", appleRevocationPending: true,
+    });
+    assert.equal(subject.workflow.recoveryPending, true);
+    assert.equal(subject.workflow.hasVerifiedSession, false);
+});

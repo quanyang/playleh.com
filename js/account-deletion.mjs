@@ -339,7 +339,9 @@ function messageForError(error) {
             return "Another account operation is already in progress.";
         }
         if (error.code === "account-status-unknown") {
-            return "We could not verify whether this account was already linked to MahjongLeh. Please email PlayLeh support below before retrying.";
+            return (workflow.recoveryPending ? "We still cannot confirm deletion of your original account. " : "")
+                + "We could not verify whether this account was already linked to MahjongLeh. Please email PlayLeh support below before retrying."
+                + appleFollowUpNote(error);
         }
         if (error.code === "new-account-cleanup-failed") {
             return "This provider was not linked to an existing MahjongLeh account, and the new empty sign-in account could not be cleaned up automatically. Contact PlayLeh support before retrying."

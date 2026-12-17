@@ -377,7 +377,8 @@ footer a {
 	color: #fff;
 }
 
-footer a:hover {
+footer a:hover,
+footer a:focus {
 	color: #FF6;
 }
 
