@@ -217,6 +217,10 @@ async function beginSignIn(provider) {
             showRecoverySupport(error, false);
             return;
         }
+        if (error instanceof DeletionWorkflowError
+            && (error.code === "new-account-cleanup-failed" || error.code === "account-status-unknown")) {
+            elements.signInPanel.hidden = true;
+        }
         showStatus(messageForError(error), "error");
     } finally {
         setBusy(false);
@@ -311,13 +315,14 @@ function disableInteractiveControls() {
 }
 
 function showStatus(message, kind = "info") {
-    elements.status.textContent = message;
     elements.status.className = kind === "error"
         ? "status status-error"
         : kind === "success" ? "status status-success" : "status";
     // Errors in a destructive flow should be announced assertively.
     elements.status.setAttribute("role", kind === "error" ? "alert" : "status");
+    elements.status.setAttribute("aria-live", kind === "error" ? "assertive" : "polite");
     elements.status.hidden = false;
+    elements.status.textContent = message;
     // The banner sits above all three cards, so it can be far outside the viewport of someone who
     // just tapped a control near the bottom of a card on a phone. `nearest` does nothing when the
     // banner is already on screen.
@@ -334,7 +339,7 @@ function messageForError(error) {
             return "Another account operation is already in progress.";
         }
         if (error.code === "account-status-unknown") {
-            return "We could not safely determine whether this sign-in belongs to an existing MahjongLeh account.";
+            return "We could not verify whether this account was already linked to MahjongLeh. Please email PlayLeh support below before retrying.";
         }
         if (error.code === "new-account-cleanup-failed") {
             return "This provider was not linked to an existing MahjongLeh account, and the new empty sign-in account could not be cleaned up automatically. Contact PlayLeh support before retrying."

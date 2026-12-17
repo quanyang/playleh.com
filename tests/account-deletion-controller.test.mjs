@@ -475,7 +475,7 @@ test("the release gate precedes SDK loading and the page retains a script-free r
     const page = readFileSync(new URL("../account-deletion.html", import.meta.url), "utf8");
     assert.match(bootstrap, /const firebaseConfig = null;/);
     assert.match(page, /mailto:contact@playleh.com/);
-    assert.match(page, /Options/);
+    assert.match(page, /main menu.*Options.*About &amp; privacy.*Delete account/);
     assert.doesNotMatch(page, /googletagmanager|analytics\.js|doubleclick|firebasejs[^"]+\.js"/);
 });
 
@@ -586,6 +586,7 @@ for (const file of ["index.html", "privacy-policy.html", "terms-of-service.html"
     test(`${file} provides a deletion route without a script-dependent overlay`, () => {
         const html = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
         assert.match(html, /href="(?:https:\/\/playleh\.com\/)?account-deletion\.html"/);
+        if (file !== "index.html") assert.match(html, /main menu.*Options.*About &amp; privacy.*Delete account/);
         assert.equal(html.match(/class="[^"]*\bpreloader\b[^"]*"/)?.[0], undefined);
         if (file === "privacy-policy.html") {
             const deletion = readFileSync(new URL("../account-deletion.html", import.meta.url), "utf8");
@@ -683,3 +684,26 @@ test("failed empty-user cleanup during recovery keeps Apple guidance from either
         ]);
     }
 });
+
+for (const status of ["new", "unknown"]) {
+    test(`unresolved ${status} account status or cleanup blocks sign-in on retry`, async () => {
+        let attempts = 0;
+        const subject = fixture({
+            async signIn() {
+                return { user: subject.user, accountStatus: ++attempts === 1 ? status : "existing" };
+            },
+            async discardNewAccount() {
+                throw new DeletionWorkflowError("new-account-cleanup-failed", { appleRevocationPending: true });
+            },
+        });
+        const expected = status === "new"
+            ? { code: "new-account-cleanup-failed", appleRevocationPending: true }
+            : { code: "account-status-unknown" };
+        await assert.rejects(subject.workflow.signIn("apple"), expected);
+        await subject.workflow.reset();
+        await assert.rejects(subject.workflow.signIn("google"), expected);
+        await assert.rejects(subject.workflow.deleteAccount(), { code: "sign-in-required" });
+        assert.equal(attempts, 1);
+        assert.deepEqual(subject.calls, ["sign-out", "sign-out"]);
+    });
+}

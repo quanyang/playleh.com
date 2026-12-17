@@ -88,6 +88,9 @@ export function createDeletionWorkflow(dependencies) {
     // Scope recovery to this open page. Never persist a UID, provider result or bearer.
     let pendingUID = null;
     let pendingAppleRevocation = false;
+    // A provider can present an unremoved empty account as existing on a later sign-in.
+    // Keep this page on the support route even after a reset.
+    let signInFailure = null;
     const cooldowns = new Map();
     let busy = false;
     const now = dependencies.now ?? (() => performance.now());
@@ -128,6 +131,7 @@ export function createDeletionWorkflow(dependencies) {
 
         async signIn(provider) {
             return exclusively(async () => {
+                if (signInFailure) throw signInFailure;
                 if (provider !== "google" && provider !== "apple") {
                     throw new DeletionWorkflowError("unsupported-provider");
                 }
@@ -145,10 +149,11 @@ export function createDeletionWorkflow(dependencies) {
                         session = null;
                         await bestEffortSignOut(dependencies);
                         const code = pendingUID !== null ? "recovery-cleanup-failed" : "new-account-cleanup-failed";
-                        throw new DeletionWorkflowError(code, {
+                        signInFailure = new DeletionWorkflowError(code, {
                             appleRevocationPending: pendingAppleRevocation
                                 || (error instanceof DeletionWorkflowError && error.appleRevocationPending),
                         });
+                        throw signInFailure;
                     }
                     // A previous delete may have succeeded despite a lost reply. Cleaning
                     // up this empty user tells us nothing about the original account.
@@ -160,7 +165,8 @@ export function createDeletionWorkflow(dependencies) {
                 const uid = candidate.user.uid;
                 if (candidate.accountStatus !== "existing" || typeof uid !== "string" || uid.length === 0) {
                     await bestEffortSignOut(dependencies);
-                    throw new DeletionWorkflowError("account-status-unknown");
+                    signInFailure = new DeletionWorkflowError("account-status-unknown");
+                    throw signInFailure;
                 }
                 if (pendingUID !== null && uid !== pendingUID) {
                     await bestEffortSignOut(dependencies);
