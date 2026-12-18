@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Provider requests may identify this origin. The deletion request omits the referrer. -->
+    <meta name="referrer" content="strict-origin">
+    <!-- Opt out of engine-applied dark theming: this page's dark elements (step badges, the Apple
+         button) invert badly under Android Chrome's automatic darkening. -->
+    <meta name="color-scheme" content="only light">
+    <meta name="description" content="Request permanent deletion of your MahjongLeh account and associated data.">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://accounts.google.com https://appleid.apple.com https://mahjongleh-433ce.firebaseapp.com https://mahjong-go.playleh.com; frame-src https://accounts.google.com https://appleid.apple.com https://mahjongleh-433ce.firebaseapp.com">
+    <title>PlayLeh - Delete MahjongLeh Account</title>
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+    <!-- Site stylesheets only; this page deliberately loads none of the site's scripts. -->
+    <link rel="stylesheet" href="css/bootstrap.min.css">
+    <link rel="stylesheet" href="css/font-awesome.min.css">
+    <link rel="stylesheet" href="css/brands.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/account-deletion.css">
+</head>
+<body>
+    <!-- about section -->
+    <section id="about">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-12 col-sm-12">
+                    <div class="about-thumb">
+                        <div class="section-title">
+                            <h1>Delete your MahjongLeh account</h1>
+                            <p class="deletion-lede">
+                                <strong>Linked account?</strong> Sign in with the Apple or Google account you linked in MahjongLeh. No reinstall is needed.
+                            </p>
+                            <p class="deletion-lede">
+                                <strong>Played as a guest?</strong> On your original device, go to the main menu, open <strong>Options</strong>, select <strong>About &amp; privacy</strong> and choose <strong>Delete account</strong>. Do this before uninstalling. We can’t find a guest account by email.
+                            </p>
+                        </div>
+
+                        <noscript><p class="status">Enable JavaScript to sign in and delete a linked account. Guests can use the steps above.</p></noscript>
+                        <div id="status" class="status" role="status" aria-live="polite">If sign-in buttons don’t appear, reload this page in a current browser. Guests can use the steps above.</div>
+
+                        <section hidden id="sign-in-panel" class="deletion-card" aria-labelledby="sign-in-title">
+                            <div class="step-number" aria-hidden="true">1</div>
+                            <div class="deletion-card-body">
+                                <h2 id="sign-in-title" tabindex="-1">Sign in to your linked account</h2>
+                                <p>
+                                    You’ll confirm before deletion. Choosing an unlinked account can create an empty account. We’ll try to remove that empty account automatically.
+                                </p>
+                                <div class="provider-actions">
+                                    <button id="google-sign-in" class="dl-button dl-button-secondary" type="button" disabled>
+                                        Continue with Google
+                                    </button>
+                                    <button id="apple-sign-in" class="dl-button dl-button-dark" type="button" disabled>
+                                        Continue with Apple
+                                    </button>
+                                </div>
+                                <p class="privacy-note">
+                                    We keep your sign-in in memory and check your Supporter status to explain billing.
+                                    This page does not use Analytics.
+                                </p>
+                            </div>
+                        </section>
+
+                        <section id="confirmation-panel" class="deletion-card" aria-labelledby="confirmation-title" hidden>
+                            <div class="step-number" aria-hidden="true">2</div>
+                            <div class="deletion-card-body">
+                                <h2 id="confirmation-title" tabindex="-1">Review permanent deletion</h2>
+                                <p id="verified-provider" class="verified"></p>
+                                <p>Only the account you just selected will be deleted. An interrupted sign-in may have created an empty account. If you’re unsure, stop and check which account you used in MahjongLeh.</p>
+                                <div id="membership" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+                                <ul class="consequences">
+                                    <li>Deletion is permanent. Your account, rankings and hand records cannot be recovered.</li>
+                                    <li>Deleting your account does not cancel an active or pending subscription or transfer a purchase to a new account.</li>
+                                    <li>We retain purchase and ownership records for financial reporting, fraud prevention and recovery.</li>
+                                </ul>
+                                <div class="subscription-links" aria-label="Manage subscriptions">
+                                    <a href="https://play.google.com/store/account/subscriptions?package=com.playleh.mahjongleh"
+                                       target="_blank" rel="noopener noreferrer">Manage Google Play subscriptions</a>
+                                    <a href="https://apps.apple.com/account/subscriptions"
+                                       target="_blank" rel="noopener noreferrer">Manage App Store subscriptions</a>
+                                </div>
+                                <label class="confirmation-check">
+                                    <input id="acknowledge-consequences" type="checkbox">
+                                    <span>I understand deletion is permanent and store billing may continue.</span>
+                                </label>
+                                <label class="delete-phrase" for="delete-phrase">
+                                    Type <strong>DELETE</strong> to confirm
+                                </label>
+                                <input id="delete-phrase" class="text-input" type="text" inputmode="text"
+                                       autocomplete="off" autocapitalize="characters" spellcheck="false">
+                                <div class="destructive-actions">
+                                    <button id="delete-account" class="dl-button dl-button-danger" type="button" disabled>
+                                        Permanently delete account
+                                    </button>
+                                    <button id="use-different-account" class="dl-button dl-button-link" type="button">
+                                        Use a different account
+                                    </button>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section id="completion-panel" class="deletion-card completion" aria-labelledby="completion-title" hidden>
+                            <div class="step-number" aria-hidden="true">&#10003;</div>
+                            <div class="deletion-card-body">
+                                <h2 id="completion-title" tabindex="-1">Deletion completed</h2>
+                                <p>
+                                    Your MahjongLeh account was deleted and the associated data-deletion
+                                    request was submitted.
+                                </p>
+                                <p id="apple-follow-up" hidden>
+                                    Check &ldquo;Sign in with Apple&rdquo; in your Apple Account settings. If MahjongLeh is still
+                                    connected, remove it to finish disconnecting it.
+                                </p>
+                                <a class="dl-button dl-button-secondary" href="/">Return to PlayLeh</a>
+                            </div>
+                        </section>
+
+                        <section class="deletion-info" aria-labelledby="deletion-effects">
+                            <h2 id="deletion-effects">What happens to your data</h2>
+                            <p>
+                                Deletion is permanent. We remove your account, ranked scores, hand records and
+                                leaderboard entries. Other players’ reports can remain for up to 30 days. We keep a minimal record
+                                of deletion to prevent the account from being credited again. Our <a href="privacy-policy.html#deletion">Privacy Policy</a> explains what we keep and why.
+                                Deleting the app alone does not delete your account.
+                            </p>
+                            <p>
+                                We keep records of purchase attempts, even if you did not complete a purchase. We also keep
+                                any subscription changes, transaction references and links to the original account for
+                                accounting, audits, fraud prevention and purchase recovery.
+                            </p>
+                            <h2>Manage billing separately</h2>
+                            <p>
+                                Deleting an account does not cancel a subscription. If you have one, use the store
+                                that billed you to stop renewal. You can request deletion immediately.
+                            </p>
+                            <div class="subscription-links">
+                                <a href="https://apps.apple.com/account/subscriptions" target="_blank" rel="noopener noreferrer">App Store subscriptions</a>
+                                <a href="https://play.google.com/store/account/subscriptions?package=com.playleh.mahjongleh" target="_blank" rel="noopener noreferrer">Google Play subscriptions</a>
+                            </div>
+                        </section>
+
+                        <aside class="support-card" aria-labelledby="support-title">
+                            <h2 id="support-title">Sign-in or purchase help</h2>
+                            <p>For technical help with sign-in or recovering a purchase, contact <a href="mailto:contact@playleh.com?subject=MahjongLeh%20account%20or%20purchase%20help">contact@playleh.com</a>.
+                                We cannot verify ownership or delete an account by email. Never send passwords, sign-in codes, tokens or receipts.</p>
+                        </aside>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- footer section -->
+    <footer>
+        <div class="container">
+            <div class="row">
+                <svg class="svgcolor-light" preserveAspectRatio="none" viewBox="0 0 100 102" height="70" width="100%" version="1.1" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M0 0 L50 100 L100 0 Z"></path>
+                </svg>
+                <div class="col-md-4 col-sm-6">
+                    <div>
+                        <ul class="list-unstyled">
+                            <li><a href="https://playleh.com/">Home</a></li>
+                            <li><a href="https://playleh.com/mahjongleh-rules.html">MahjongLeh Rules</a></li>
+                            <li><a href="https://playleh.com/terms-of-service.html">Terms of Service</a></li>
+                            <li><a href="https://playleh.com/privacy-policy.html"> Privacy Policy</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <ul class="social-icon">
+                            <li><a rel="noreferrer" href="https://t.me/mahjongleh" class="fa fa-brands fa-telegram" aria-label="Telegram"></a></li>
+                            <li><a rel="noreferrer" href="https://www.facebook.com/MahjongLehSG" class="fa fa-brands fa-facebook" aria-label="Facebook"></a></li>
+                            <li><a rel="noreferrer" href="https://twitter.com/mahjongleh" class="fa fa-brands fa-twitter" aria-label="Twitter"></a></li>
+                            <li><a rel="noreferrer" href="https://apps.apple.com/sg/app/mahjongleh/id1546705439" class="fa fa-brands fa-apple" aria-label="App Store"></a></li>
+                            <li><a rel="noreferrer" href="https://play.google.com/store/apps/details?id=com.playleh.mahjongleh" class="fa fa-brands fa-google-play" aria-label="Google Play"></a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <p class="copyright-text">Copyright &copy; 2026 PlayLeh LLP <br>
+                        Designed by Templatemo</p>
+                    </div>
+                    <div class="col-md-1 col-sm-1"></div>
+                    <div class="col-md-4 col-sm-5"></div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script type="module" src="js/account-deletion-bootstrap.mjs"></script>
+    <script nomodule src="js/account-deletion-legacy.js"></script>
+</body>
+</html>
