@@ -19,6 +19,7 @@ import {
     deletionEndpointFor,
     diagnosticCodeFor,
     fetchWithTimeout,
+    membershipUnavailable,
 } from "./account-deletion-controller.mjs";
 
 const deletionEndpoint = deletionEndpointFor(window.location);
@@ -29,6 +30,7 @@ const elements = {
     completionPanel: document.querySelector("#completion-panel"),
     googleSignIn: document.querySelector("#google-sign-in"),
     appleSignIn: document.querySelector("#apple-sign-in"),
+    membership: document.querySelector("#membership"),
     verifiedProvider: document.querySelector("#verified-provider"),
     acknowledge: document.querySelector("#acknowledge-consequences"),
     deletePhrase: document.querySelector("#delete-phrase"),
@@ -47,7 +49,7 @@ export async function start(firebaseConfig) {
         || firebaseConfig?.authDomain !== "mahjongleh-433ce.firebaseapp.com"
         || !firebaseConfig?.apiKey || !firebaseConfig?.appId) {
         disableInteractiveControls();
-        showStatus("Use Options in MahjongLeh or email PlayLeh below to request deletion.");
+        showStatus("Secure sign-in is unavailable. Try again later. Guests can delete their account in MahjongLeh.");
         return;
     }
     try {
@@ -61,6 +63,10 @@ export async function start(firebaseConfig) {
         googleProvider.setCustomParameters({ prompt: "select_account" });
         appleProvider = new OAuthProvider("apple.com");
         enableSignIn();
+        auth.onAuthStateChanged(user => {
+            if (lookup && lookup.user !== user) clearMembership();
+        });
+        window.addEventListener("pagehide", clearMembership);
     } catch {
         disableInteractiveControls();
         showStatus(
@@ -151,6 +157,54 @@ const workflow = createDeletionWorkflow({
     signOut: safeSignOut,
 });
 
+// Each lookup belongs to a single verified sign-in. It runs outside the
+// destructive workflow so a slow read cannot hold its operation lock.
+let lookup = null;
+
+function clearMembership() {
+    if (lookup) {
+        clearTimeout(lookup.timer);
+        lookup.controller.abort();
+        lookup = null;
+    }
+    elements.membership.hidden = true;
+    elements.membership.textContent = "";
+}
+
+async function showMembership() {
+    clearMembership();
+    const user = auth.currentUser;
+    if (!workflow.ownsSession(user) || workflow.recoveryPending) return;
+    elements.membership.hidden = false;
+    elements.membership.textContent = membershipUnavailable;
+    if (typeof AbortController !== "function") return;
+    const visit = { user, controller: new AbortController() };
+    lookup = visit;
+    const current = () => lookup === visit && auth.currentUser === user
+        && workflow.ownsSession(user) && !visit.controller.signal.aborted;
+    elements.membership.textContent = "Checking Supporter status…";
+    visit.timer = setTimeout(() => {
+        if (current()) elements.membership.textContent = membershipUnavailable;
+        visit.controller.abort();
+    }, 6000);
+    try {
+        const { readMembership } = await import("./account-deletion-membership.mjs");
+        if (!current()) return;
+        const token = await getIdToken(user);
+        if (!current()) return;
+        if (typeof token !== "string" || !token.trim()) {
+            elements.membership.textContent = membershipUnavailable;
+            return;
+        }
+        const message = await readMembership(deletionEndpoint, token, visit.controller.signal);
+        if (current()) elements.membership.textContent = message;
+    } catch {
+        if (current()) elements.membership.textContent = membershipUnavailable;
+    } finally {
+        clearTimeout(visit.timer);
+    }
+}
+
 function enableSignIn() {
     elements.signInPanel.hidden = false;
     elements.googleSignIn.disabled = false;
@@ -169,7 +223,7 @@ function showRecoverySupport(outcome, cleanupConfirmed) {
         (cleanupConfirmed
             ? "We removed the empty account created by this sign-in. "
             : "We also could not confirm removal of the empty account created by this sign-in. ")
-        + "Please use the email link below to ask PlayLeh support to check your request.",
+        + "Contact support for help with the sign-in problem.",
         "error", outcome,
     );
 }
@@ -197,6 +251,7 @@ async function beginSignIn(provider) {
             : "Verified with Google. No account identifier is shown on this page.";
         elements.signInPanel.hidden = true;
         elements.confirmationPanel.hidden = false;
+        void showMembership();
         elements.deletePhrase.value = "";
         elements.acknowledge.checked = false;
         updateDeleteAvailability();
@@ -223,6 +278,7 @@ async function completeDeletion() {
         return;
     }
     setBusy(true);
+    clearMembership();
     showStatus("Submitting the deletion request. Do not close this page…");
     try {
         const result = await workflow.deleteAccount();
@@ -263,6 +319,7 @@ async function resetFlow() {
 }
 
 async function resetToSignIn() {
+    clearMembership();
     await workflow.reset();
     elements.confirmationPanel.hidden = true;
     elements.completionPanel.hidden = true;
@@ -334,7 +391,7 @@ function messageForError(error) {
             return "Another account operation is already in progress.";
         }
         if (error.code === "account-status-unknown") {
-            return "We could not verify whether this account was already linked to MahjongLeh. Please email PlayLeh support below before retrying.";
+            return "We could not verify whether this account was already linked to MahjongLeh. Contact support for help with sign-in before retrying.";
         }
         if (error.code === "new-account-cleanup-failed") {
             return "This provider was not linked to an existing MahjongLeh account, and the new empty sign-in account could not be cleaned up automatically. Contact PlayLeh support before retrying.";
@@ -350,7 +407,7 @@ function messageForError(error) {
                 return "We could not verify your sign-in. Sign in again before retrying.";
             }
             if (error.status === 403) {
-                return "This account needs help with deletion. Contact PlayLeh support.";
+                return "We could not verify this request. Contact support for help with this error.";
             }
             if (error.status === 429 || error.status === 503) {
                 const reason = error.status === 429 ? "Too many attempts." : "Some deletion steps may already be complete.";

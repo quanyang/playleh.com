@@ -1,3 +1,5 @@
+export const membershipUnavailable = "We couldn’t confirm your Supporter status. Check both stores for subscriptions. You can still delete your account.";
+
 export class DeletionWorkflowError extends Error {
     constructor(code, options = {}) {
         super(code);
@@ -153,6 +155,11 @@ export function createDeletionWorkflow(dependencies) {
     return {
         get hasVerifiedSession() {
             return session !== null;
+        },
+
+        ownsSession(user) {
+            return !!user && session?.user === user && session.uid === user.uid
+                && dependencies.isCurrentUser(user);
         },
 
         get recoveryPending() {

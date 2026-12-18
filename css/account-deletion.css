@@ -403,3 +403,19 @@ button.dl-button,
         display: none;
     }
 }
+
+#membership {
+    padding: 14px 16px;
+    margin: 12px 0 18px;
+    background: #fffbef;
+    border-left: 4px solid var(--dl-accent);
+    color: var(--dl-ink);
+    font-size: 16px;
+    line-height: 1.6;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.subscription-links a {
+    text-decoration: underline;
+}

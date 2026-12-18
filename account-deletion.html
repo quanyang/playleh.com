@@ -29,21 +29,22 @@
                         <div class="section-title">
                             <h1>Delete your MahjongLeh account</h1>
                             <p class="deletion-lede">
-                                To delete a ranked guest account on the device where you played, go to the MahjongLeh main menu, open <strong>Options</strong>, select <strong>About &amp; privacy</strong> and choose <strong>Delete account</strong>.
-                                For a linked account, or if this option is missing, you can request deletion by email below.
+                                <strong>Linked account?</strong> Sign in with the Apple or Google account you linked in MahjongLeh. No reinstall is needed.
+                            </p>
+                            <p class="deletion-lede">
+                                <strong>Played as a guest?</strong> On your original device, go to the main menu, open <strong>Options</strong>, select <strong>About &amp; privacy</strong> and choose <strong>Delete account</strong>. Do this before uninstalling. We can’t find a guest account by email.
                             </p>
                         </div>
 
+                        <noscript><p class="status">Enable JavaScript to sign in and delete a linked account. Guests can use the steps above.</p></noscript>
                         <div id="status" class="status" role="status" aria-live="polite" hidden></div>
 
                         <section hidden id="sign-in-panel" class="deletion-card" aria-labelledby="sign-in-title">
                             <div class="step-number" aria-hidden="true">1</div>
                             <div class="deletion-card-body">
-                                <h2 id="sign-in-title" tabindex="-1">Verify the account</h2>
+                                <h2 id="sign-in-title" tabindex="-1">Sign in to your linked account</h2>
                                 <p>
-                                    Choose the Apple or Google account you previously linked in MahjongLeh.
-                                    Choosing another account may create an empty MahjongLeh account. If that
-                                    happens, we try to remove the empty account. Your original account stays separate.
+                                    You’ll confirm before deletion. Choosing an unlinked account can create an empty account. We’ll try to remove that empty account automatically.
                                 </p>
                                 <div class="provider-actions">
                                     <button id="google-sign-in" class="dl-button dl-button-secondary" type="button" disabled>
@@ -54,9 +55,8 @@
                                     </button>
                                 </div>
                                 <p class="privacy-note">
-                                    This page keeps the sign-in session only in memory. It does not load Analytics,
-                                    and it never displays or stores your Firebase ID, provider credential, or
-                                    authentication token.
+                                    We keep your sign-in in memory and check your Supporter status to explain billing.
+                                    This page does not use Analytics.
                                 </p>
                             </div>
                         </section>
@@ -66,6 +66,7 @@
                             <div class="deletion-card-body">
                                 <h2 id="confirmation-title" tabindex="-1">Review permanent deletion</h2>
                                 <p id="verified-provider" class="verified"></p>
+                                <div id="membership" role="status" aria-live="polite" aria-atomic="true" hidden></div>
                                 <ul class="consequences">
                                     <li>Deletion is permanent. Your account, rankings and hand records cannot be recovered.</li>
                                     <li>Deleting your account does not cancel an active or pending subscription or transfer a purchase to a new account.</li>
@@ -113,23 +114,12 @@
                             </div>
                         </section>
 
-                        <aside class="support-card" aria-labelledby="support-title">
-                            <h2 id="support-title">Request by email</h2>
-                            <p>
-                                Email <a href="mailto:contact@playleh.com?subject=MahjongLeh%20account%20deletion%20request">contact@playleh.com</a>
-                                to request deletion of your account and its data. Tell us if you played as
-                                a guest or used a linked account. We may need to verify ownership.
-                            </p>
-                            <p>Never send passwords, sign-in codes, tokens or store receipts.</p>
-                        </aside>
-
                         <section class="deletion-info" aria-labelledby="deletion-effects">
                             <h2 id="deletion-effects">What happens to your data</h2>
                             <p>
                                 Deletion is permanent. We remove your account, ranked scores, hand records and
                                 leaderboard entries. Other players’ reports can remain for up to 30 days. We keep a minimal record
-                                of deletion to prevent the account from being credited again. See our
-                                <a href="privacy-policy.html#deletion">Privacy Policy</a> for retention periods.
+                                of deletion to prevent the account from being credited again. Our <a href="privacy-policy.html#deletion">Privacy Policy</a> explains what we keep and why.
                                 Deleting the app alone does not delete your account.
                             </p>
                             <p>
@@ -148,6 +138,11 @@
                             </div>
                         </section>
 
+                        <aside class="support-card" aria-labelledby="support-title">
+                            <h2 id="support-title">Trouble signing in?</h2>
+                            <p>For technical help, contact <a href="mailto:contact@playleh.com?subject=MahjongLeh%20sign-in%20help">contact@playleh.com</a>.
+                                We cannot verify ownership or delete an account by email. Never send passwords, sign-in codes, tokens or receipts.</p>
+                        </aside>
                     </div>
                 </div>
             </div>

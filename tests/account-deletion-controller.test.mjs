@@ -470,10 +470,13 @@ test("uncertain requests never report that server data is unchanged", async () =
     assert.doesNotMatch(text, /Nothing was deleted|Your account was not deleted/);
 });
 
-test("the release gate precedes SDK loading and the page retains a script-free request path", () => {
+test("the dedicated web registration and script-free guest instructions stay available", () => {
     const bootstrap = readFileSync(new URL("../js/account-deletion-bootstrap.mjs", import.meta.url), "utf8");
     const page = readFileSync(new URL("../account-deletion.html", import.meta.url), "utf8");
-    assert.match(bootstrap, /const firebaseConfig = null;/);
+    assert.match(bootstrap, /projectId: "mahjongleh-433ce"/);
+    assert.match(bootstrap, /appId: "1:822092511461:web:809906a12d0877cceabc0c"/);
+    assert.match(page, /cannot verify ownership or delete an account by email/);
+    assert.doesNotMatch(page, /request by email|deletion%20request/i);
     assert.match(page, /mailto:contact@playleh.com/);
     assert.match(page, /main menu.*Options.*About &amp; privacy.*Delete account/);
     assert.doesNotMatch(page, /googletagmanager|analytics\.js|doubleclick|firebasejs[^"]+\.js"/);
@@ -576,7 +579,6 @@ test("bootstrap loads the provider module only on a configured, eligible page", 
     // Without VM module flags Node can reject import() before calling a loader hook.
     // Intercept at the call site and verify the observer on the enabled path too.
     const observed = source.replace(/\bimport\s*\(/g, "loadModule(");
-    const configured = observed.replace("const firebaseConfig = null;", "const firebaseConfig = {};");
     async function run(script, origin, embedded = false) {
         const calls = [];
         const page = {};
@@ -592,10 +594,10 @@ test("bootstrap loads the provider module only on a configured, eligible page", 
         return calls;
     }
     const controller = "./account-deletion-controller.mjs";
-    assert.deepEqual(await run(observed, "https://playleh.com"), []);
-    assert.deepEqual(await run(configured, "https://playleh.com", true), []);
-    assert.deepEqual(await run(configured, "https://preview.playleh.com"), [controller]);
-    assert.deepEqual(await run(configured, "https://playleh.com"), [controller, "./account-deletion.mjs", "start"]);
+    assert.deepEqual(await run(observed, "http://localhost:8081"), [controller, "./account-deletion.mjs", "start"]);
+    assert.deepEqual(await run(observed, "https://playleh.com", true), []);
+    assert.deepEqual(await run(observed, "https://preview.playleh.com"), [controller]);
+    assert.deepEqual(await run(observed, "https://playleh.com"), [controller, "./account-deletion.mjs", "start"]);
 });
 
 test("provider requests can identify the origin while deletion suppresses the referrer", () => {

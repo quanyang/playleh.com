@@ -4,7 +4,7 @@
 (function () {
     var status = document.querySelector("#status");
     if (status != null) {
-        status.textContent = "Use Options in MahjongLeh or email contact@playleh.com to request deletion.";
+        status.textContent = "Open this page in a current browser for linked accounts. Guests can delete their account in MahjongLeh.";
         status.className = "status status-error";
         status.hidden = false;
     }
