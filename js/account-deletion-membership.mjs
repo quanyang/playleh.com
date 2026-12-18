@@ -44,13 +44,13 @@ export function describeMembership(data) {
         if (!hasOnly(op, ["store", "kind"]) || !stores.has(op.store)
             || !["PURCHASE", "RESTORE"].includes(op.kind)
             || (op.kind === "PURCHASE" && !seen.size)) return membershipUnavailable;
-        lines.push(`A pending ${op.kind === "PURCHASE" ? "purchase" : "restore"} was recorded with ${stores.get(op.store)}. Check that store before assuming it is complete.`);
+        lines.push(`MahjongLeh recorded an unfinished ${op.kind === "PURCHASE" ? "purchase" : "restore"} attempt for ${stores.get(op.store)}. Check that store for the outcome.`);
     }
     if (!lines.length && !seen.size) return membershipUnavailable;
     const when = new Date(data.asOfMs).toLocaleString();
     lines.unshift(data.confirmed
-        ? `Supporter access was confirmed at ${when}.`
-        : `We couldn’t confirm Supporter access at ${when}. Check both stores for any ongoing billing.`);
+        ? `Our records showed paid or grace-period Supporter coverage at ${when}.`
+        : `We couldn’t confirm Supporter coverage at ${when}. Check both stores for any ongoing billing.`);
     return lines.join("\n");
 }
 

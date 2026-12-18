@@ -16,14 +16,17 @@ export function deletionEndpointFor(pageLocation) {
     if (pageLocation?.origin === "https://playleh.com") {
         return "https://mahjong-go.playleh.com/v1/account";
     }
-    const hostname = pageLocation?.hostname;
-    const isLoopback = pageLocation?.protocol === "http:"
-        && (hostname === "localhost"
-            || hostname === "127.0.0.1");
-    if (!isLoopback) {
-        return null;
-    }
-    return `http://${hostname}:8080/v1/account`;
+    // Live Firebase must never be paired with local deletion preparation.
+    return null;
+}
+
+// A forced refresh advances iat but preserves auth_time. Leave headroom for
+// preparation and revocation. Elapsed time also covers a suspended refresh.
+export function recentLogin(claims, elapsedMs) {
+    const { iat, auth_time: authenticated } = claims ?? {};
+    return Number.isSafeInteger(iat) && Number.isSafeInteger(authenticated)
+        && authenticated > 0 && iat >= authenticated && elapsedMs >= 0
+        && (iat - authenticated) * 1000 + elapsedMs < 180_000;
 }
 
 export async function fetchWithTimeout(
@@ -89,8 +92,7 @@ export function diagnosticCodeFor(error) {
 // A lost result is different: the next popup may now report an existing account.
 const nonCreatingSignInErrors = new Set([
     "auth/popup-blocked",
-    "auth/popup-closed-by-user",
-    "auth/cancelled-popup-request",
+    // Popup closure can race an accepted credential exchange. Treat it as unknown.
     "auth/user-cancelled",
     "auth/account-exists-with-different-credential",
     "auth/web-storage-unsupported",
@@ -118,7 +120,9 @@ export function createDeletionWorkflow(dependencies) {
     let session = null;
     // Scope recovery to this open page. Never persist a UID, provider result or bearer.
     let pendingUID = null;
+    let reauthUID = null;
     let preparationRecorded = false;
+    let removalAttempted = false;
     let pendingAppleRevocation = false;
     // A provider can present an unremoved empty account as existing on a later sign-in.
     // Keep this page on the support route even after a reset.
@@ -160,6 +164,11 @@ export function createDeletionWorkflow(dependencies) {
         ownsSession(user) {
             return !!user && session?.user === user && session.uid === user.uid
                 && dependencies.isCurrentUser(user);
+        },
+
+        get retrySecondsRemaining() {
+            const cooldown = session && cooldowns.get(session.uid);
+            return cooldown ? Math.max(0, Math.ceil((cooldown.retryAt - now()) / 1000)) : 0;
         },
 
         get recoveryPending() {
@@ -211,7 +220,7 @@ export function createDeletionWorkflow(dependencies) {
                     // A previous delete may have succeeded despite a lost reply. Cleaning
                     // up this empty user tells us nothing about the original account.
                     return {
-                        kind: pendingUID !== null ? "recovery-uncertain" : "account-not-found",
+                        kind: removalAttempted ? "recovery-uncertain" : "account-not-found",
                         appleRevocationPending: pendingAppleRevocation || cleanup.appleRevocationPending === true,
                     };
                 }
@@ -224,12 +233,17 @@ export function createDeletionWorkflow(dependencies) {
                     throw signInFailure;
                 }
                 requireCurrent(candidate.user);
-                if (pendingUID !== null && uid !== pendingUID) {
+                const requiredUID = pendingUID ?? reauthUID;
+                if (requiredUID !== null && uid !== requiredUID) {
                     await bestEffortSignOut(dependencies);
                     throw new DeletionWorkflowError("different-account", {
                         appleRevocationPending: pendingAppleRevocation,
                     });
                 }
+                // This successful sign-in proves the original Firebase user
+                // still exists. Preserve its preparation and retry deadline.
+                removalAttempted = false;
+                reauthUID = null;
                 session = {
                     uid,
                     provider,
@@ -261,6 +275,11 @@ export function createDeletionWorkflow(dependencies) {
                     idToken = await dependencies.getFreshIDToken(activeSession);
                 } catch (error) {
                     requireCurrent(activeSession.user);
+                    if (error instanceof DeletionWorkflowError && error.code === "login-stale") {
+                        reauthUID = activeSession.uid;
+                        session = null;
+                        await bestEffortSignOut(dependencies);
+                    }
                     throw error;
                 }
                 requireCurrent(activeSession.user);
@@ -307,6 +326,7 @@ export function createDeletionWorkflow(dependencies) {
                 const appleRevocationPending = pendingAppleRevocation;
                 requireCurrent(activeSession.user, true, appleRevocationPending);
                 try {
+                    removalAttempted = true;
                     await dependencies.deleteFirebaseUser(activeSession.user);
                 } catch {
                     session = null;
@@ -319,6 +339,7 @@ export function createDeletionWorkflow(dependencies) {
                 session = null;
                 pendingUID = null;
                 preparationRecorded = false;
+                removalAttempted = false;
                 pendingAppleRevocation = false;
                 await bestEffortSignOut(dependencies);
                 return { kind: "deleted", appleRevocationPending };

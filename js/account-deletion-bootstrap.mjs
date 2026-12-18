@@ -22,6 +22,10 @@ function reportLoadFailure() {
 
 if (window.self !== window.top) {
     statusMessage("For your protection, open playleh.com/account-deletion.html directly.");
+} else if (window.navigator?.standalone === true) {
+    // Firebase opens a detached window in iOS standalone mode. Closing it
+    // without a result can leave the sign-in promise pending indefinitely.
+    statusMessage("Open https://playleh.com/account-deletion.html in Safari to sign in. Guests can use the steps above.");
 } else {
     // Load no remote SDK until the site, frame and reviewed configuration are eligible.
     import("./account-deletion-controller.mjs").then(function (module) {

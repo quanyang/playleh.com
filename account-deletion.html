@@ -9,7 +9,7 @@
          button) invert badly under Android Chrome's automatic darkening. -->
     <meta name="color-scheme" content="only light">
     <meta name="description" content="Request permanent deletion of your MahjongLeh account and associated data.">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://accounts.google.com https://appleid.apple.com https://mahjongleh-433ce.firebaseapp.com https://mahjong-go.playleh.com http://127.0.0.1:8080 http://localhost:8080; frame-src https://accounts.google.com https://appleid.apple.com https://mahjongleh-433ce.firebaseapp.com">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://accounts.google.com https://appleid.apple.com https://mahjongleh-433ce.firebaseapp.com https://mahjong-go.playleh.com; frame-src https://accounts.google.com https://appleid.apple.com https://mahjongleh-433ce.firebaseapp.com">
     <title>PlayLeh - Delete MahjongLeh Account</title>
     <link rel="icon" href="/favicon.ico" type="image/x-icon">
     <!-- Site stylesheets only; this page deliberately loads none of the site's scripts. -->
@@ -37,7 +37,7 @@
                         </div>
 
                         <noscript><p class="status">Enable JavaScript to sign in and delete a linked account. Guests can use the steps above.</p></noscript>
-                        <div id="status" class="status" role="status" aria-live="polite" hidden></div>
+                        <div id="status" class="status" role="status" aria-live="polite">If sign-in buttons don’t appear, reload this page in a current browser. Guests can use the steps above.</div>
 
                         <section hidden id="sign-in-panel" class="deletion-card" aria-labelledby="sign-in-title">
                             <div class="step-number" aria-hidden="true">1</div>
@@ -66,6 +66,7 @@
                             <div class="deletion-card-body">
                                 <h2 id="confirmation-title" tabindex="-1">Review permanent deletion</h2>
                                 <p id="verified-provider" class="verified"></p>
+                                <p>Only the account you just selected will be deleted. An interrupted sign-in may have created an empty account. If you’re unsure, stop and check which account you used in MahjongLeh.</p>
                                 <div id="membership" role="status" aria-live="polite" aria-atomic="true" hidden></div>
                                 <ul class="consequences">
                                     <li>Deletion is permanent. Your account, rankings and hand records cannot be recovered.</li>
@@ -139,8 +140,8 @@
                         </section>
 
                         <aside class="support-card" aria-labelledby="support-title">
-                            <h2 id="support-title">Trouble signing in?</h2>
-                            <p>For technical help, contact <a href="mailto:contact@playleh.com?subject=MahjongLeh%20sign-in%20help">contact@playleh.com</a>.
+                            <h2 id="support-title">Sign-in or purchase help</h2>
+                            <p>For technical help with sign-in or recovering a purchase, contact <a href="mailto:contact@playleh.com?subject=MahjongLeh%20account%20or%20purchase%20help">contact@playleh.com</a>.
                                 We cannot verify ownership or delete an account by email. Never send passwords, sign-in codes, tokens or receipts.</p>
                         </aside>
                     </div>

@@ -7,6 +7,7 @@ import {
     createDeletionWorkflow,
     deletionEndpointFor,
     diagnosticCodeFor,
+    recentLogin,
     fetchWithTimeout,
 } from "../js/account-deletion-controller.mjs";
 
@@ -47,18 +48,18 @@ function fixture(overrides = {}) {
     return { calls, user, workflow: createDeletionWorkflow(dependencies) };
 }
 
-test("endpoint selection permits only canonical production and loopback origins", () => {
+test("endpoint selection permits only canonical production", () => {
     assert.equal(
         deletionEndpointFor(new URL("https://playleh.com/account-deletion.html")),
         "https://mahjong-go.playleh.com/v1/account",
     );
     assert.equal(
         deletionEndpointFor(new URL("http://127.0.0.1:8081/account-deletion.html")),
-        "http://127.0.0.1:8080/v1/account",
+        null,
     );
     assert.equal(
         deletionEndpointFor(new URL("http://localhost:8081/account-deletion.html")),
-        "http://localhost:8080/v1/account",
+        null,
     );
     assert.equal(deletionEndpointFor(new URL("http://[::1]:8081/account-deletion.html")), null);
     assert.equal(deletionEndpointFor(new URL("https://preview.playleh.com")), null);
@@ -66,10 +67,10 @@ test("endpoint selection permits only canonical production and loopback origins"
     assert.equal(deletionEndpointFor(new URL("http://playleh.com")), null);
 });
 
-test("static CSP permits every selected loopback backend and no refused IPv6 backend", () => {
+test("static CSP excludes loopback endpoints", () => {
     const page = readFileSync(new URL("../account-deletion.html", import.meta.url), "utf8");
-    assert.match(page, /connect-src[^"]*http:\/\/127\.0\.0\.1:8080/);
-    assert.match(page, /connect-src[^"]*http:\/\/localhost:8080/);
+    assert.doesNotMatch(page, /connect-src[^"]*http:\/\/127\.0\.0\.1:8080/);
+    assert.doesNotMatch(page, /connect-src[^"]*http:\/\/localhost:8080/);
     assert.doesNotMatch(page, /\[::1\]/);
 });
 
@@ -594,7 +595,7 @@ test("bootstrap loads the provider module only on a configured, eligible page", 
         return calls;
     }
     const controller = "./account-deletion-controller.mjs";
-    assert.deepEqual(await run(observed, "http://localhost:8081"), [controller, "./account-deletion.mjs", "start"]);
+    assert.deepEqual(await run(observed, "http://localhost:8081"), [controller]);
     assert.deepEqual(await run(observed, "https://playleh.com", true), []);
     assert.deepEqual(await run(observed, "https://preview.playleh.com"), [controller]);
     assert.deepEqual(await run(observed, "https://playleh.com"), [controller, "./account-deletion.mjs", "start"]);
@@ -625,6 +626,7 @@ for (const file of ["index.html", "privacy-policy.html", "terms-of-service.html"
             assert.match(html, /id="deletion"/);
         }
         if (file === "terms-of-service.html") {
+            assert.match(html, /18 December 2026.*deleting linked accounts/);
             assert.match(html, /<p id="updated-at">Updated at 01-12-2026<\/p>/);
         }
     });
@@ -775,7 +777,7 @@ test("unknown account metadata on recovery retains the original Apple follow-up"
 });
 
 test("a lost provider response cannot turn an empty account into a verified one", async () => {
-    for (const code of ["auth/network-request-failed", "auth/internal-error", undefined]) {
+    for (const code of ["auth/popup-closed-by-user", "auth/cancelled-popup-request", "auth/network-request-failed", "auth/internal-error", undefined]) {
         let attempts = 0;
         const subject = fixture({
             async signIn() {
@@ -793,7 +795,7 @@ test("a lost provider response cannot turn an empty account into a verified one"
 });
 
 test("a blocked or cancelled popup still allows sign-in", async () => {
-    for (const code of ["auth/popup-blocked", "auth/popup-closed-by-user", "auth/user-cancelled"]) {
+    for (const code of ["auth/popup-blocked", "auth/user-cancelled"]) {
         let attempts = 0;
         const subject = fixture({
             async signIn() {
@@ -862,4 +864,80 @@ test("Retry-After dates and padded seconds become monotonic cooldowns", async ()
         assert.equal((await subject.workflow.deleteAccount()).kind, "deleted");
         assert.equal(attempts, 2);
     }
+});
+
+test("fresh issuance does not extend the sign-in window", () => {
+    const claims = { iat: 279, auth_time: 100 };
+    assert.equal(recentLogin(claims, 999), true);
+    for (const elapsed of [-1, 1000, NaN]) assert.equal(recentLogin(claims, elapsed), false);
+    for (const auth_time of [99, 0, undefined, "100", 280]) {
+        assert.equal(recentLogin({ ...claims, auth_time }, 0), false);
+    }
+});
+
+test("stale sign-in requires the same owner before preparation begins", async () => {
+    let current;
+    const owner = { uid: "original" }, other = { uid: "other" };
+    const users = [owner, other, owner];
+    let stale = true;
+    const subject = fixture({
+        async signIn() { current = users.shift(); return { user: current, accountStatus: "existing" }; },
+        isCurrentUser: u => u === current,
+        async getFreshIDToken() {
+            if (stale) throw new DeletionWorkflowError("login-stale");
+            return "firebase-token";
+        },
+        async deleteFirebaseUser(user) { assert.equal(user, owner); },
+    });
+    await subject.workflow.signIn("google");
+    await assert.rejects(subject.workflow.deleteAccount(), { code: "login-stale" });
+    assert.equal(subject.workflow.recoveryPending, false);
+    await subject.workflow.reset();
+    await assert.rejects(subject.workflow.signIn("google"), { code: "different-account" });
+    assert.equal(subject.calls.includes("prepare"), false);
+    stale = false;
+    await subject.workflow.signIn("google");
+    assert.equal((await subject.workflow.deleteAccount()).kind, "deleted");
+});
+
+test("cleanup of an unlinked account after 503 keeps the original retry available", async () => {
+    const owner = {uid:"owner"}, empty = {uid:"unused"};
+    let current = owner, time = 0;
+    const subject = fixture({
+        now: () => time,
+        isCurrentUser: user => user === current,
+        async signIn() { return { user: current, accountStatus: current === empty ? "new" : "existing" }; },
+        async prepareDeletion() { return {status:time ? 204 : 503}; },
+        async deleteFirebaseUser(user) { assert.equal(user, owner); },
+    });
+    await subject.workflow.signIn("google");
+    await assert.rejects(subject.workflow.deleteAccount(), {status:503});
+    await subject.workflow.reset();
+    current = empty;
+    assert.equal((await subject.workflow.signIn("google")).kind, "account-not-found");
+    assert.equal(subject.workflow.recoveryPending, true);
+    current = owner;
+    await subject.workflow.signIn("google");
+    await assert.rejects(subject.workflow.deleteAccount(), {status:503,retryAfterSeconds:3});
+    time = 3001;
+    assert.equal((await subject.workflow.deleteAccount()).kind, "deleted");
+});
+
+test("same owner returns after uncertain Firebase removal and a later 503 remains retryable", async () => {
+    let current = { uid: "original" }, prepared = false;
+    const subject = fixture({
+        isCurrentUser: u => u === current,
+        async signIn() { return {user:current, accountStatus:current.uid === "original" ? "existing" : "new"}; },
+        async prepareDeletion() { return {status:prepared ? 503 : 204}; },
+        async deleteFirebaseUser() { prepared = true; throw new Error("lost result"); },
+    });
+    await subject.workflow.signIn("google");
+    await assert.rejects(subject.workflow.deleteAccount(), { code:"firebase-delete-failed" });
+    await subject.workflow.signIn("google");
+    await assert.rejects(subject.workflow.deleteAccount(), { status:503 });
+    await subject.workflow.reset();
+    current = {uid:"new"};
+    assert.equal((await subject.workflow.signIn("google")).kind, "account-not-found");
+    assert.equal(subject.workflow.preparationRecorded, true);
+    assert.equal(subject.workflow.recoveryPending, true);
 });

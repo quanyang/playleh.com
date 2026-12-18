@@ -7,6 +7,7 @@ import {
     initializeAuth,
     browserPopupRedirectResolver,
     getIdToken,
+    getIdTokenResult,
     inMemoryPersistence,
     revokeAccessToken,
     signInWithPopup,
@@ -17,7 +18,7 @@ import {
     DeletionWorkflowError,
     createDeletionWorkflow,
     deletionEndpointFor,
-    diagnosticCodeFor,
+    recentLogin,
     fetchWithTimeout,
     membershipUnavailable,
 } from "./account-deletion-controller.mjs";
@@ -43,6 +44,11 @@ const embedded = window.self !== window.top;
 let auth = null;
 let googleProvider = null;
 let appleProvider = null;
+let signInUncertain = false;
+let visitGeneration = 0;
+let operationActive = false;
+let cooldownTimer;
+const deleteLabel = elements.deleteAccount.textContent.trim();
 
 export async function start(firebaseConfig) {
     if (embedded || deletionEndpoint == null || firebaseConfig?.projectId !== "mahjongleh-433ce"
@@ -62,11 +68,31 @@ export async function start(firebaseConfig) {
         googleProvider = new GoogleAuthProvider();
         googleProvider.setCustomParameters({ prompt: "select_account" });
         appleProvider = new OAuthProvider("apple.com");
+        elements.status.hidden = true;
         enableSignIn();
         auth.onAuthStateChanged(user => {
             if (lookup && lookup.user !== user) clearMembership();
+            // A closed popup can still finish a credential exchange. Never
+            // adopt the late user or remove an account without its metadata.
+            if (user && signInUncertain && user === auth.currentUser) void safeSignOut();
         });
-        window.addEventListener("pagehide", clearMembership);
+        window.addEventListener("pagehide", () => {
+            visitGeneration++;
+            clearTimeout(cooldownTimer);
+            clearMembership();
+            clearConsent();
+        });
+        window.addEventListener("pageshow", event => {
+            if (!event.persisted) return;
+            clearConsent();
+            if (operationActive || elements.confirmationPanel.hidden) return;
+            if (workflow.ownsSession(auth.currentUser)) {
+                updateDeleteAvailability();
+                void showMembership();
+            } else {
+                void resetFlow();
+            }
+        });
     } catch {
         disableInteractiveControls();
         showStatus(
@@ -123,7 +149,16 @@ const workflow = createDeletionWorkflow({
         if (auth.currentUser !== session.user) {
             throw new DeletionWorkflowError("session-changed");
         }
-        return getIdToken(session.user, true);
+        const generation = visitGeneration;
+        const started = Date.now();
+        const refreshed = await getIdTokenResult(session.user, true);
+        if (generation !== visitGeneration || !hasConsent()) {
+            throw new DeletionWorkflowError("confirmation-expired");
+        }
+        if (!recentLogin(refreshed.claims, Date.now() - started)) {
+            throw new DeletionWorkflowError("login-stale");
+        }
+        return refreshed.token;
     },
 
     async prepareDeletion(idToken) {
@@ -218,10 +253,10 @@ function enableSignIn() {
 }
 
 function showRecoverySupport(outcome, cleanupConfirmed) {
-    elements.signInPanel.hidden = true;
+    elements.signInPanel.hidden = !cleanupConfirmed;
     showStatus(
         (cleanupConfirmed
-            ? "We removed the empty account created by this sign-in. "
+            ? "We removed the empty account created by this sign-in. If you chose a different account, sign in again with the original one. "
             : "We also could not confirm removal of the empty account created by this sign-in. ")
         + "Contact support for help with the sign-in problem.",
         "error", outcome,
@@ -255,10 +290,13 @@ async function beginSignIn(provider) {
         elements.deletePhrase.value = "";
         elements.acknowledge.checked = false;
         updateDeleteAvailability();
-        showStatus("Account ownership verified. Review the deletion consequences before continuing.", "success");
+        showStatus("Sign-in verified. Review the selected account and deletion consequences before continuing.", "success");
         document.querySelector("#confirmation-title")?.focus();
     } catch (error) {
-        logLoopbackDiagnostic(error);
+        if (error instanceof DeletionWorkflowError && error.code === "account-status-unknown") {
+            signInUncertain = true;
+            if (auth.currentUser) await safeSignOut();
+        }
         if (error instanceof DeletionWorkflowError && error.code === "recovery-cleanup-failed") {
             showRecoverySupport(error, false);
             return;
@@ -274,7 +312,7 @@ async function beginSignIn(provider) {
 }
 
 async function completeDeletion() {
-    if (!elements.acknowledge.checked || elements.deletePhrase.value.trim() !== "DELETE") {
+    if (operationActive || workflow.retrySecondsRemaining || !hasConsent()) {
         return;
     }
     setBusy(true);
@@ -299,6 +337,8 @@ async function completeDeletion() {
             showStatus(messageForError(error), "error", error);
             if (!workflow.hasVerifiedSession || error?.status === 401 || error?.code === "sign-in-required") {
                 await resetToSignIn();
+            } else if (!workflow.recoveryPending) {
+                void showMembership();
             }
         }
     } finally {
@@ -331,13 +371,27 @@ async function resetToSignIn() {
     document.querySelector("#sign-in-title")?.focus({ preventScroll: true });
 }
 
+function hasConsent() {
+    return elements.acknowledge.checked && elements.deletePhrase.value.trim() === "DELETE";
+}
+
+function clearConsent() {
+    elements.deletePhrase.value = "";
+    elements.acknowledge.checked = false;
+    elements.deleteAccount.disabled = true;
+}
+
 function updateDeleteAvailability() {
-    elements.deleteAccount.disabled = !workflow.hasVerifiedSession
-        || !elements.acknowledge.checked
-        || elements.deletePhrase.value.trim() !== "DELETE";
+    clearTimeout(cooldownTimer);
+    const seconds = workflow.retrySecondsRemaining;
+    elements.deleteAccount.disabled = operationActive || !workflow.hasVerifiedSession || !hasConsent() || seconds > 0;
+    const label = seconds ? `Retry in ${seconds}s` : deleteLabel;
+    if (elements.deleteAccount.textContent.trim() !== label) elements.deleteAccount.textContent = label;
+    if (seconds) cooldownTimer = setTimeout(updateDeleteAvailability, 1000);
 }
 
 function setBusy(busy) {
+    operationActive = busy;
     elements.googleSignIn.disabled = busy;
     elements.appleSignIn.disabled = busy;
     elements.useDifferentAccount.disabled = busy;
@@ -384,6 +438,12 @@ function showStatus(message, kind = "info", outcome = null) {
 
 function messageForError(error) {
     if (error instanceof DeletionWorkflowError) {
+        if (error.code === "login-stale") {
+            return "Your sign-in is too old. Sign in again with the same account and review the deletion request.";
+        }
+        if (error.code === "confirmation-expired") {
+            return "Please review and confirm deletion again.";
+        }
         if (error.code === "different-account") {
             return "This is a different account. Sign in with the account that started the request. To delete another account, start a separate request in a new tab.";
         }
@@ -411,17 +471,13 @@ function messageForError(error) {
             }
             if (error.status === 429 || error.status === 503) {
                 const reason = error.status === 429 ? "Too many attempts." : "Some deletion steps may already be complete.";
-                const seconds = error.retryAfterSeconds;
-                if (!seconds) return reason + " Retry with the same account.";
-                return reason + " Wait " + seconds + (seconds === 1 ? " second" : " seconds")
-                    + " and retry with the same account.";
+                return reason + " Retry with the same account when the button is available.";
             }
             return "Some steps may already be complete. Retry with the same account or contact support.";
         }
     }
     const code = typeof error?.code === "string" ? error.code : "";
-    if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request"
-        || code === "auth/user-cancelled") {
+    if (code === "auth/user-cancelled") {
         return "Sign-in was canceled.";
     }
     if (code === "auth/popup-blocked") {
@@ -444,17 +500,6 @@ function messageForError(error) {
         return "This sign-in provider is not configured for web account recovery yet. Please contact PlayLeh support.";
     }
     return "The account operation could not be completed. Please retry with the same account or contact support.";
-}
-
-function logLoopbackDiagnostic(error) {
-    // Local-debug aid only: never active on the canonical origin, and prints
-    // only a validated stable code. Provider messages/customData can contain
-    // emails or other account identifiers and must never reach the console.
-    const host = window.location.hostname;
-    if (host !== "localhost" && host !== "127.0.0.1") {
-        return;
-    }
-    console.error("local-debug failure:", diagnosticCodeFor(error));
 }
 
 async function safeSignOut() {

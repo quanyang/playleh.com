@@ -7,19 +7,31 @@ const path = require("node:path");
 const url = "https://playleh.com/account-deletion.html";
 const fake = `
 const user = {uid:"qa-owner",providerData:[]};
-export function initializeAuth(){return {currentUser:null,authStateReady:async()=>{}, onAuthStateChanged() {}}}
+export function initializeAuth(){return {currentUser:null,authStateReady:async()=>{}, onAuthStateChanged(f) {this.listener=f;}}}
 export class GoogleAuthProvider{setCustomParameters(){}}
 export class OAuthProvider{static credentialFromResult(){return {accessToken:"test-apple"}}}
 export const inMemoryPersistence={}, browserPopupRedirectResolver={};
-export async function signInWithPopup(auth){auth.currentUser=user;return {user}}
+export async function signInWithPopup(auth){if (window.late) {
+    window.finish=()=>{auth.currentUser=user;auth.listener(user)};
+    throw {code:"auth/popup-closed-by-user"};
+}
+auth.currentUser=user;return {user}}
 export function getAdditionalUserInfo(){return {isNewUser:window.isNew===true}}
 export async function getIdToken(user,force){return force?"delete-test":"read-test"}
+export async function getIdTokenResult(user,force){
+    if (window.hold) await new Promise(resolve => window.releaseToken = resolve);
+    if (!force) throw new Error("expected forced refresh");
+    return {token:"delete-test",claims:{iat:1000,auth_time:window.stale?500:999}}
+}
 export async function revokeAccessToken(){window.events.push("revoke")}
-export async function deleteUser(){window.events.push("remove")}
-export async function signOut(auth){auth.currentUser=null}
+export async function deleteUser(){
+    window.events.push("remove");
+    if(window.failDelete) throw new Error("removal uncertain");
+}
+export async function signOut(auth){auth.currentUser=null;window.signedOut=(window.signedOut||0)+1}
 `;
 (async () => {
-    const browser = await chromium.launch({ channel: "chrome" });
+    const browser = await chromium.launch({ channel: "chrome", ignoreDefaultArgs: ["--disable-back-forward-cache"] });
     try {
         const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
         p.setDefaultTimeout(10000);
@@ -132,12 +144,82 @@ export async function signOut(auth){auth.currentUser=null}
                     if (gate) gate.settled.resolve();
                     return response;
                 }
-                return route.fulfill({ status: code, headers });
+                return route.fulfill({ status: code, headers: code === 429 ? {
+                    ...headers, "Access-Control-Expose-Headers":"Retry-After", "Retry-After":"60",
+                } : headers });
             }
             errors.push("unexpected request " + u.origin);
             return route.abort();
         });
+        await p.addInitScript(() => {
+            window.addEventListener("pageshow", event => { window.restored = event.persisted; });
+        });
+        await p.route("**/account-deletion-bootstrap.mjs", route => route.abort());
         await p.goto(url);
+        assert.match(await p.locator("#status").innerText(), /reload this page/);
+        assert(await get.isHidden());
+        await p.unroute("**/account-deletion-bootstrap.mjs");
+        await p.addInitScript(() => {
+            if (location.search === "?standalone") Object.defineProperty(navigator, "standalone", {value:true});
+        });
+        await p.goto(url+"?standalone");
+        await p.getByText(/in Safari to sign in/).waitFor();
+        assert(await get.isHidden());
+        await p.goto(url);
+        await p.evaluate(() => window.late = true);
+        await get.click();
+        await p.getByText(/could not verify whether/).waitFor();
+        await p.evaluate(() => window.finish());
+        await p.waitForFunction(() => window.signedOut >= 2);
+        assert(await get.isHidden());
+        assert(await p.locator("#confirmation-panel").isHidden());
+        assert.deepEqual(calls, []);
+        console.log("missing bootstrap, standalone and late provider completion passed");
+        await p.reload();
+        await apple.click();
+        await p.getByText(/Google Play last reported/).waitFor();
+        await p.getByText(/interrupted sign-in may have created an empty account/).waitFor();
+        assert(await p.locator("#delete-account").isDisabled());
+        await p.evaluate(() => window.stale = true);
+        await confirm();
+        await p.getByText(/sign-in is too old/).waitFor();
+        assert.deepEqual(calls.splice(0), [["GET", "/v1/account/membership"]]);
+        assert.deepEqual(await p.evaluate(() => events), []);
+        await get.waitFor();
+        console.log("stale session stopped before preparation or Apple revocation");
+        await p.route("**/privacy-policy.html*", route => route.fulfill({
+            contentType: "text/html", body: '<p id="deletion">Fixture</p>',
+        }));
+        await p.reload();
+        await get.click();
+        await p.getByText(/Google Play last reported/).waitFor();
+        await p.locator("#acknowledge-consequences").check();
+        await p.locator("#delete-phrase").fill("DELETE");
+        await p.locator('a[href="privacy-policy.html#deletion"]').click();
+        await p.waitForURL("**/privacy-policy.html#deletion");
+        await p.goBack({waitUntil:"commit"});
+        await p.waitForURL(url,{waitUntil:"commit"});
+        await p.waitForFunction(() => window.restored === true);
+        await p.getByText(/Google Play last reported/).waitFor();
+        assert.equal(await p.locator("#acknowledge-consequences").isChecked(),false);
+        assert.equal(await p.locator("#delete-phrase").inputValue(),"");
+        assert(await p.locator("#delete-account").isDisabled());
+        assert.deepEqual(calls.splice(0),Array(2).fill(["GET","/v1/account/membership"]));
+        console.log("browser Back reset consent and refreshed billing");
+        await p.evaluate(() => window.hold = true);
+        await confirm();
+        await p.waitForFunction(() => !!window.releaseToken);
+        await p.locator('a[href="privacy-policy.html#deletion"]').click();
+        await p.waitForURL("**/privacy-policy.html#deletion");
+        await p.goBack({waitUntil:"commit"});
+        await p.waitForURL(url,{waitUntil:"commit"});
+        await p.evaluate(() => window.releaseToken());
+        await p.getByText(/Please review and confirm deletion again/).waitFor();
+        await p.getByText(/Google Play last reported/).waitFor();
+        assert(await p.locator("#delete-account").isDisabled());
+        assert.deepEqual(calls.splice(0), [["GET","/v1/account/membership"]]);
+        console.log("browser Back during token refresh cancelled preparation and restored billing");
+        await p.reload();
         await get.waitFor();
         assert.deepEqual(calls, []);
         for (const width of [320, 390, 768, 1366]) {
@@ -213,6 +295,53 @@ export async function signOut(auth){auth.currentUser=null}
         assert.deepEqual(calls, []);
         assert.deepEqual(await p.evaluate(() => events), ["remove"]);
         console.log("unlinked provider skipped both endpoints");
+        await p.reload();
+        await get.click();
+        await p.getByText(/Google Play last reported/).waitFor();
+        await p.evaluate(() => window.failDelete = true);
+        await confirm();
+        await p.getByText(/Sign in again with the same account and retry/).waitFor();
+        await p.evaluate(() => { window.isNew = true; window.failDelete = false; });
+        await get.click();
+        await p.getByText(/We removed the empty account created by this sign-in/).waitFor();
+        assert(await get.isVisible());
+        assert(await p.locator("#confirmation-panel").isHidden());
+        await p.evaluate(() => window.isNew = false);
+        await get.click();
+        await p.locator("#confirmation-panel").waitFor();
+        await confirm();
+        await p.locator("#completion-panel").waitFor();
+        assert.deepEqual(calls.splice(0), [
+            ["GET", "/v1/account/membership"], ["DELETE","/v1/account"], ["DELETE","/v1/account"],
+        ]);
+        console.log("confirmed empty-account cleanup preserved original removal retry");
+        await p.reload();
+        await p.evaluate(() => {
+            const now = performance.now.bind(performance);
+            window.elapsed = 0;
+            performance.now = () => now() + window.elapsed;
+        });
+        await get.click();
+        await p.getByText(/Google Play last reported/).waitFor();
+        code = 429;
+        await confirm();
+        await p.getByText(/Too many attempts/).waitFor();
+        await p.getByText(/Google Play last reported/).waitFor();
+        const button = p.locator("#delete-account");
+        assert.match(await button.textContent(), /Retry in [5-6]\ds/);
+        await p.locator("#acknowledge-consequences").check();
+        await p.locator("#delete-phrase").fill("DELETE");
+        assert(await button.isDisabled());
+        await button.evaluate(el => el.click());
+        await p.evaluate(() => window.elapsed = 61000);
+        await p.waitForFunction(() => !document.querySelector("#delete-account").disabled);
+        assert.deepEqual(calls.splice(0), [
+            ["GET","/v1/account/membership"], ["DELETE","/v1/account"], ["GET","/v1/account/membership"],
+        ]);
+        assert.equal(await p.locator("#delete-phrase").inputValue(), "DELETE");
+        assert.equal((await button.textContent()).trim(), "Permanently delete account");
+        console.log("429 countdown preserved consent and did not issue extra requests");
+        code = 204;
         const first = deferRead();
         await p.reload();
         await get.click();

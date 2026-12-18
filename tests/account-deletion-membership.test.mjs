@@ -10,7 +10,7 @@ const both = { version: 1, asOfMs: 1700000001000, confirmed: true, stores: [appl
 
 test("both billing stores, renewal and grace are distinguished from access", () => {
     const text = describeMembership(both);
-    assert.match(text, /access was confirmed/);
+    assert.match(text, /records showed paid or grace-period Supporter coverage/);
     assert.match(text, /App Store last reported paid, renewal expected/);
     assert.match(text, /Google Play last reported in a grace period, renewal unknown/);
     const stale = describeMembership({ ...both, confirmed: false });
@@ -25,9 +25,9 @@ test("unobserved and pending results never imply cancellation", () => {
     const unobserved = { ...both, confirmed: false, stores: [] };
     assert.equal(describeMembership(unobserved), membershipUnavailable);
     const pending = { store: "PLAY_STORE", kind: "RESTORE" };
-    assert.match(describeMembership({ ...unobserved, pending }), /pending restore.*Google Play/);
+    assert.match(describeMembership({ ...unobserved, pending }), /MahjongLeh recorded an unfinished restore attempt for Google Play/);
     const stores = [apple, play].map(row => ({ ...row, state: "ABSENT", renewal: "UNKNOWN" }));
-    assert.match(describeMembership({ ...unobserved, stores, pending: { ...pending, kind: "PURCHASE" } }), /pending purchase.*Google Play/);
+    assert.match(describeMembership({ ...unobserved, stores, pending: { ...pending, kind: "PURCHASE" } }), /MahjongLeh recorded an unfinished purchase attempt for Google Play/);
 });
 
 test("invalid, incomplete or contradictory observations use the generic warning", () => {
