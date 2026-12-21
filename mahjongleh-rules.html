@@ -156,7 +156,7 @@
                         <p>Keep each declared meld together beside your concealed tiles. It counts as one of your four winning sets; you cannot take it apart, move its tiles into another set or discard them. A Pong may be upgraded by Added Gang, and an agreed <a href="#fei-qi-fei">Qi Fei</a> exchange may replace a Fei in an exposed meld.</p>
                         <ul>
                          <li><strong>Triplet (Pong, 碰):</strong> Claim a discarded tile from any player to form a triplet. You must reveal the triplet and discard a tile.</li>
-                         <li><strong>Sequence (Chi, 吃):</strong> Claim the discarded tile from the player immediately before you to form a sequence. You must reveal the sequence and discard a tile.</li>
+                         <li><strong>Sequence (Chi, 吃):</strong> Claim the discarded tile from the player immediately before you to form a sequence. If your table uses <a href="#extended-sacred-discard">Extended Sacred Discard</a>, check each possible sequence separately. Reveal the chosen sequence and discard a tile.</li>
                          <li><strong>Quadruplet (Gang, 槓):</strong> Form a quadruplet either by:
                             <ul>
                                 <li>Concealed Gang (暗槓): You have all four identical tiles in hand on your turn.</li>
@@ -229,7 +229,7 @@
                                 <strong>Sacred Discard:</strong> If a player discards a tile, they may not later claim the same tile from another player's discard to win (Hu), claim Pong or claim Chi.
                                 <ul>
                                     <li>
-                                        The restriction on the sacred tile is lifted after the player has discarded a different tile. An identical tile of the same suit or honor counts as the same tile; discarding another copy does not lift it. The optional <a href="#extended-sacred-discard">Extended Sacred Discard</a> rule may also restrict the opposite end of a sequence.
+                                        The restriction on the sacred tile is lifted after the player has discarded a different tile. An identical tile of the same suit or honor counts as the same tile; discarding another copy does not lift it. The optional <a href="#extended-sacred-discard">Extended Sacred Discard</a> rule can also block Hu and one particular Chi at the other end of a sequence.
                                     </li>
                                 </ul>
                             </li>
@@ -248,15 +248,27 @@
                         <p>In Fei games, these restrictions apply to the natural discard being claimed. Open Fei does not bypass them. A held Fei cannot be discarded; see <a href="#fei-false-win">False Win when no legal action remains</a>.</p>
 
                         <h4 id="extended-sacred-discard">Extended Sacred Discard — Optional House Rule</h4>
-                        <p>Use this extension only if the table agrees before play and uses ordinary Sacred Discard. It applies in both Classic and Fei games. When you discard a numbered natural tile, check the natural tiles you keep concealed in that suit. If you keep the two consecutive numbers immediately below or immediately above your discard, you cannot later claim the <strong>other end of that sequence</strong> for Chi or discard Hu until you discard a different tile.</p>
+                        <p>In Classic or Fei games, agree before play whether to add this rule to ordinary Sacred Discard. When you discard a numbered tile, check the natural tiles you keep concealed in that suit. If you keep the two consecutive numbers immediately below or above your discard, the tile that completes the sequence at the <strong>other end</strong> is restricted.</p>
                         <ul>
-                            <li><strong>Hold 3–4–5 Circles, discard 5, keep 3–4:</strong> you cannot Chi or Hu on another player's <strong>2 or 5 Circles</strong>. Ordinary Sacred Discard bars 5; this extension adds 2.</li>
-                            <li><strong>Hold 2–3–4 Bamboo, discard 2, keep 3–4:</strong> you cannot Chi or Hu on <strong>2 or 5 Bamboo</strong>.</li>
-                            <li><strong>Both ends can be restricted:</strong> hold 3–4–5–6–7 Characters and discard 5, keeping 3–4 and 6–7. You cannot Chi or Hu on <strong>2, 5 or 8 Characters</strong>.</li>
+                            <li><strong>Chi</strong> is blocked only for the sequence made with those two numbers. You may still claim the same discard for a different legal sequence.</li>
+                            <li><strong>Hu</strong> is blocked on that discard even if you could win with a different combination.</li>
                         </ul>
-                        <p>Only physical natural tiles still concealed after the discard establish the extra restriction. Fei cannot stand in for either retained tile, even when Fei-assisted Chi is allowed. A middle or gapped pair, tiles of different suits, Winds and Dragons add no extra restriction. Ignore an opposite end outside 1–9. You do not need to be ready to win or meet the minimum Tai for the restriction to begin.</p>
-                        <p><strong>Keep track from the discard:</strong> drawing or claiming tiles does not clear the restriction, even if a later claim uses up the retained pair. Repeating the same discard keeps the earlier restricted ends and adds any new ones it establishes. Your next different discard releases the old restriction and may establish a new one; a new hand clears it.</p>
-                        <p><strong>Other claims:</strong> an unrelated winning discard remains available if your hand qualifies. Pong and Gang on the extra restricted end are unchanged, as are self-draw and Robbing the Gang. Ordinary Sacred Discard still bars Chi, Pong and Hu on the tile you discarded, and Missed Discard applies independently. This extension adds no Tai or payment; a permitted win uses its usual score and payers. The separate Swap Calling rule below still governs what you may discard after Chi.</p>
+                        <p><strong>Can you Chi a 3 after discarding a 6?</strong> Suppose you hold <strong>2–4–4–5–6–6 Circles</strong>. You discard one 6. Before your next discard, the player immediately before you discards a 3 of Circles.</p>
+                        <ul>
+                            <li><strong>Yes, for 2–3–4.</strong> Use your 2 and one 4. Reveal 2–3–4 and you still have 4–5–6 concealed. Then discard a legal tile without drawing.</li>
+                            <li><strong>No, for 3–4–5.</strong> You kept 4 and 5 when you discarded the 6. Those two numbers connect the 3 to your discarded 6.</li>
+                        </ul>
+                        <p>You cannot declare Hu on that 3. If you draw a 3 yourself, you may still win by Zimo if your hand qualifies.</p>
+                        <p><strong>More examples</strong></p>
+                        <ul>
+                            <li>Hold <strong>3–4–5 Circles</strong>, discard 5 and keep 3–4. Ordinary Sacred Discard covers the 5. On a discarded 2 of Circles, the extension blocks Hu and Chi for 2–3–4.</li>
+                            <li>Hold <strong>2–3–4 Bamboo</strong>, discard 2 and keep 3–4. On a discarded 5 of Bamboo, the extension blocks Hu and Chi for 3–4–5.</li>
+                            <li>Hold <strong>3–4–5–6–7 Characters</strong> and discard 5. Keeping 3–4 and 6–7 restricts both ends. You cannot claim a discarded 2 for 2–3–4 or an 8 for 6–7–8. You cannot declare Hu on either discard. Ordinary Sacred Discard still covers the 5.</li>
+                        </ul>
+                        <p><strong>Fei and natural tiles.</strong> Only natural tiles kept concealed when you discard can start the extra restriction. If Fei-assisted Chi is allowed, check the numbers the Fei represent. In the Circles example, a Fei representing 5 still cannot help you claim the 3 for 3–4–5.</p>
+                        <p>Keeping the tiles on either side of your discard, such as 3 and 5 after discarding 4, creates no extra restriction on its own. Tiles in different suits, Winds and Dragons also create none. Ignore any end outside 1–9. You do not need to be ready to win or meet the minimum Tai for the restriction to begin.</p>
+                        <p><strong>When it ends.</strong> Drawing or claiming tiles leaves the restriction in place, even if you use up the tiles you kept. Discarding another copy of the same tile keeps the earlier restrictions and adds any new ones. Discarding a different tile clears the old restrictions and may start new ones. A new hand clears them all.</p>
+                        <p><strong>Other claims.</strong> The extension leaves Pong and Gang on the other end, Hu on unrelated tiles, Zimo and Robbing the Gang unchanged. Ordinary Sacred Discard still bars Chi, Pong and Hu on the tile you discarded. Missed Discard applies independently. This extension adds no Tai or payment. A permitted win uses its usual score and payers. The Swap Calling rule below still governs your discard after Chi.</p>
 
                         <h4>Swap Calling (换吃) Rule</h4>
                         <p>After Chi, your immediate discard cannot be another copy of the tile you claimed. If you claimed the low end of the sequence, you also cannot discard the tile one step above that sequence; if you claimed the high end, you also cannot discard the tile one step below. These restrictions refer to <strong>the same suit</strong>.</p>
@@ -1146,7 +1158,7 @@
                             <li><strong>Yao Dao (咬到):</strong> An immediate bite payment for a qualifying bonus-tile collection.</li>
                             <li><strong>Dun (垫):</strong> Set aside a held Fei and draw a replacement; <a href="#fei-dun">see Dun</a>.</li>
                             <li><strong>Dun Shang:</strong> A self-draw win on a Dun replacement; <a href="#gang-shang-rule">see when Gang Shang changes its payer</a> and the optional <a href="#fei-dun-shang">Any Dun, same payer</a> agreement.</li>
-                            <li><strong>Extended Sacred Discard:</strong> An optional restriction on Chi and discard Hu at the other end of a sequence after your own discard; <a href="#extended-sacred-discard">see the examples</a>.</li>
+                            <li><strong>Extended Sacred Discard</strong> is an optional rule that blocks Hu at the other end of a sequence. For Chi, only the sequence using the two numbers you kept is blocked. <a href="#extended-sacred-discard">See which Chi you can still make</a>.</li>
                             <li><strong>Qi Fei (起飞):</strong> After your draw, exchange an eligible matching natural tile for a Fei in your own exposed meld; <a href="#fei-qi-fei">see Qi Fei</a>.</li>
                             <li>
                                 <strong>Kalong (卡张):</strong> Waiting on the middle tile of a sequence (e.g., waiting for 5 to complete 4-5-6).
