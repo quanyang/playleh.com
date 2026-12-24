@@ -235,7 +235,7 @@ export async function signOut(auth){auth.currentUser=null;window.signedOut=(wind
         await p.keyboard.press("Enter");
         await p.waitForFunction(() => !!window.showPopup);
         await p.evaluate(() => window.showPopup());
-        await p.getByText(/Sign-in was canceled/).waitFor();
+        await p.getByText(/Sign-in was cancelled/).waitFor();
         assert.equal(await p.evaluate(() => document.activeElement.id), "google-sign-in");
         await p.evaluate(() => { window.failAfterPopup = null; });
         await get.click();
@@ -347,6 +347,7 @@ export async function signOut(auth){auth.currentUser=null;window.signedOut=(wind
                 ),
                 [],
             );
+            assert.equal((await p.locator("#acknowledge-consequences").boundingBox()).width, 18);
             if (output && (width === 390 || width === 1366))
                 await p
                     .locator("#confirmation-panel")
@@ -366,7 +367,7 @@ export async function signOut(auth){auth.currentUser=null;window.signedOut=(wind
         mode = "fail";
         await p.reload();
         await apple.click();
-        await p.getByText(/couldn’t confirm your Supporter/).waitFor();
+        await p.getByText(/couldn’t check whether you have Supporter/).waitFor();
         await confirm();
         await p.locator("#completion-panel").waitFor();
         assert.deepEqual(await p.evaluate(() => events), ["revoke", "remove"]);
@@ -375,7 +376,7 @@ export async function signOut(auth){auth.currentUser=null;window.signedOut=(wind
         mode = "missing-module";
         await p.reload();
         await get.click();
-        await p.getByText(/couldn’t confirm your Supporter/).waitFor();
+        await p.getByText(/couldn’t check whether you have Supporter/).waitFor();
         await confirm();
         await p.locator("#completion-panel").waitFor();
         assert.deepEqual(calls, [["DELETE", "/v1/account"]]);
@@ -385,10 +386,46 @@ export async function signOut(auth){auth.currentUser=null;window.signedOut=(wind
         await p.reload();
         await p.evaluate(() => (window.isNew = true));
         await get.click();
-        await p.getByText(/No MahjongLeh account is linked.*already deleted your account here/).waitFor();
+        await p.getByText(/No MahjongLeh account is linked.*already deleted the account that was linked to it/).waitFor();
         assert.deepEqual(calls, []);
         assert.deepEqual(await p.evaluate(() => events), ["remove"]);
         console.log("unlinked provider skipped both endpoints");
+        // The empty account stays, so its card closes. Keyboard focus must move to the message.
+        await p.reload();
+        await p.evaluate(() => { window.isNew = true; window.failDelete = true; });
+        await get.focus();
+        await p.keyboard.press("Enter");
+        await p.getByText(/empty account that we could not remove/).waitFor();
+        assert(await get.isHidden());
+        assert.equal(await p.evaluate(() => document.activeElement.id), "status");
+        calls.length = 0;
+        // A different account cannot show that an unfinished deletion worked.
+        await p.reload();
+        await p.evaluate(() => { window.recent = true; });
+        await get.click();
+        await p.getByText(/Google Play last reported/).waitFor();
+        assert(await p.locator("#recent-account").isVisible());
+        code = 500;
+        await confirm();
+        await p.getByText(/backend-rejected-500/).waitFor();
+        assert(await p.locator("#recent-account").isHidden());
+        assert.equal((await p.locator("#use-different-account").textContent()).trim(), "Sign in again");
+        await p.locator("#use-different-account").click();
+        await p.evaluate(() => { window.replaced = "g2"; });
+        await get.click();
+        await p.getByText(/can’t confirm yet that your account was deleted.*sign in again with the original one/).waitFor();
+        assert.doesNotMatch(await p.locator("#status").innerText(), /gone/);
+        code = 204;
+        await p.evaluate(() => { window.replaced = null; });
+        await get.click();
+        await p.locator("#confirmation-panel").waitFor();
+        assert(await p.locator("#recent-account").isHidden());
+        await confirm();
+        await p.locator("#completion-panel").waitFor();
+        assert.deepEqual(calls.splice(0), [
+            ["GET", "/v1/account/membership"], ["DELETE", "/v1/account"], ["DELETE", "/v1/account"],
+        ]);
+        console.log("a different account never reports an unfinished deletion as done");
         await p.reload();
         await get.click();
         await p.getByText(/Google Play last reported/).waitFor();
@@ -483,6 +520,7 @@ export async function signOut(auth){auth.currentUser=null;window.signedOut=(wind
         await button.evaluate(el => el.click());
         await p.evaluate(() => window.elapsed = 61000);
         await p.waitForFunction(() => !document.querySelector("#delete-account").disabled);
+        assert.match(await p.locator("#status").innerText(), /You can press the delete button again now\.$/);
         assert.deepEqual(calls.splice(0), [
             ["GET","/v1/account/membership"], ["DELETE","/v1/account"], ["GET","/v1/account/membership"],
         ]);
@@ -498,10 +536,10 @@ export async function signOut(auth){auth.currentUser=null;window.signedOut=(wind
         await p.locator("#use-different-account").click();
         mode = "fail";
         await apple.click();
-        await p.getByText(/couldn’t confirm your Supporter/).waitFor();
+        await p.getByText(/couldn’t check whether you have Supporter/).waitFor();
         first.released.resolve();
         await bounded(first.settled.promise);
-        assert.match(await status.innerText(), /couldn’t confirm/);
+        assert.match(await status.innerText(), /couldn’t check/);
         console.log("late reply after switch discarded");
         const second = deferRead();
         await p.reload();

@@ -1,4 +1,4 @@
-export const membershipUnavailable = "We couldn’t confirm your Supporter status. Check both stores for subscriptions. You can still delete your account.";
+export const membershipUnavailable = "We couldn’t check whether you have Supporter, our paid subscription. If you subscribed, check your store for ongoing billing. You can still delete your account.";
 
 export class DeletionWorkflowError extends Error {
     constructor(code, options = {}) {

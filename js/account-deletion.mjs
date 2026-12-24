@@ -54,6 +54,7 @@ let signInUncertain = false;
 let visitGeneration = 0;
 let operationActive = false;
 let cooldownTimer;
+let coolingDown = false;
 let focusBeforeOperation = null;
 const deleteLabel = elements.deleteAccount.textContent.trim();
 
@@ -285,9 +286,8 @@ function showRecoverySupport(outcome, cleanupConfirmed) {
     elements.signInPanel.hidden = !cleanupConfirmed;
     showStatus(
         (cleanupConfirmed
-            ? "We removed the empty account created by this sign-in. If you chose a different account, sign in again with the original one. "
-            : "We also could not confirm removal of the empty account created by this sign-in. ")
-        + "Contact support for help with the sign-in problem.",
+            ? "We removed the empty account created by this sign-in. If you chose a different account, sign in again with the original one. If you chose the original one, contact support."
+            : "We also could not confirm removal of the empty account created by this sign-in. Contact support for help with the sign-in problem."),
         "error", outcome,
     );
 }
@@ -302,6 +302,14 @@ function describeAccount(provider) {
         + (created ? ` This MahjongLeh account was created on ${created.toLocaleDateString(undefined, { dateStyle: "long" })}.` : "");
     elements.recentAccount.hidden = !recent;
     elements.selectedAccount.hidden = recent;
+    describeSwitchButton();
+}
+
+function describeSwitchButton() {
+    const recovering = workflow.recoveryPending;
+    elements.useDifferentAccount.textContent = recovering ? "Sign in again" : "Use a different account";
+    // Only the account that started the request can continue it, so its age no longer matters.
+    if (recovering) elements.recentAccount.hidden = true;
 }
 
 function showCompletion(result) {
@@ -328,19 +336,19 @@ async function beginSignIn(provider) {
             showCompletion(result);
             return;
         }
-        if (result.kind === "recovery-uncertain") {
+        // An unlinked sign-in proves nothing about an original account whose deletion is unfinished.
+        if (result.kind === "recovery-uncertain" || (result.kind === "account-not-found" && workflow.recoveryPending)) {
             showRecoverySupport(result, true);
             return;
         }
         if (result.kind === "account-not-found") {
             showStatus(
-                "No MahjongLeh account is linked to that sign-in. If you already deleted your account here, it is gone and you don’t need to do anything else. "
+                "No MahjongLeh account is linked to that sign-in. If you already deleted the account that was linked to it, that account is gone. "
                 + "Otherwise, try the Apple or Google account you use in MahjongLeh. We removed the empty account this sign-in created.",
                 "error", result,
             );
             return;
         }
-        elements.useDifferentAccount.textContent = workflow.recoveryPending ? "Sign in again" : "Use a different account";
         describeAccount(provider);
         elements.signInPanel.hidden = true;
         elements.confirmationPanel.hidden = false;
@@ -391,7 +399,7 @@ async function completeDeletion() {
             // A timed retry repeats the request the player just confirmed for this account.
             const keepConsent = !signInAgain && workflow.retrySecondsRemaining > 0 && hasConsent();
             if (!keepConsent) clearConsent();
-            elements.useDifferentAccount.textContent = workflow.recoveryPending ? "Sign in again" : "Use a different account";
+            describeSwitchButton();
             const confirmAgain = !signInAgain && !keepConsent && error?.status !== 403 && error?.code !== "confirmation-expired";
             showStatus(messageForError(error)
                 + (confirmAgain ? " To retry, tick the box and type DELETE again." : ""), "error", error);
@@ -448,7 +456,13 @@ function updateDeleteAvailability() {
     elements.deleteAccount.disabled = operationActive || !workflow.hasVerifiedSession || !hasConsent() || seconds > 0;
     const label = seconds ? `Retry in ${seconds}s` : deleteLabel;
     if (elements.deleteAccount.textContent.trim() !== label) elements.deleteAccount.textContent = label;
-    if (seconds) cooldownTimer = setTimeout(updateDeleteAvailability, 1000);
+    if (seconds) {
+        cooldownTimer = setTimeout(updateDeleteAvailability, 1000);
+    } else if (coolingDown && !elements.deleteAccount.disabled) {
+        // Do not scroll. The player may be reading elsewhere when the wait ends.
+        showStatus("You can press the delete button again now.", "info", null, false);
+    }
+    coolingDown = seconds > 0;
 }
 
 function setBusy(busy) {
@@ -470,7 +484,8 @@ function setBusy(busy) {
 
 function restoreFocus() {
     const active = document.activeElement;
-    if (active && active !== document.body && !active.disabled) return;
+    // A button in a card that was just hidden still counts as active for a moment.
+    if (active && active !== document.body && !active.disabled && active.getClientRects().length > 0) return;
     const target = [
         focusBeforeOperation,
         document.querySelector("#confirmation-title"),
@@ -489,7 +504,7 @@ function disableInteractiveControls() {
     elements.useDifferentAccount.disabled = true;
 }
 
-function showStatus(message, kind = "info", outcome = null) {
+function showStatus(message, kind = "info", outcome = null, scroll = true) {
     if (workflow.preparationRecorded) {
         message = "Your request was recorded. Deletion of your original account is still unconfirmed. " + message;
     } else if (workflow.recoveryPending) {
@@ -509,7 +524,7 @@ function showStatus(message, kind = "info", outcome = null) {
     // The banner sits above all three cards, so it can be far outside the viewport of someone who
     // just tapped a control near the bottom of a card on a phone. `nearest` does nothing when the
     // banner is already on screen.
-    elements.status.scrollIntoView?.({ block: "nearest" });
+    if (scroll) elements.status.scrollIntoView?.({ block: "nearest" });
 }
 
 // Give support something to act on. These codes never contain account details.
@@ -544,7 +559,8 @@ function messageForError(error) {
             return "Your sign-in on this page changed. Sign in again before retrying.";
         }
         if (error.code === "preparation-unknown" || error.code === "request-timeout") {
-            return "We got no reply from the deletion service. Some steps may already be complete.";
+            return "We got no reply from the deletion service. Some steps may already be complete. If this keeps happening, contact support."
+                + supportReference(error);
         }
         if (error.code === "backend-rejected") {
             if (error.status === 401) {
@@ -555,7 +571,7 @@ function messageForError(error) {
             }
             if (error.status === 429 || error.status === 503) {
                 const reason = error.status === 429 ? "Too many attempts." : "Some deletion steps may already be complete.";
-                return reason + " You can press the delete button again when the countdown ends.";
+                return reason + (workflow.retrySecondsRemaining ? " You can press the delete button again when the countdown ends." : "");
             }
             return "Some steps may already be complete. If this keeps happening, contact support." + supportReference(error);
         }
@@ -580,7 +596,7 @@ function messageForError(error) {
         return "This account is disabled. Contact support for help." + supportReference(error);
     }
     if (code === "auth/user-cancelled") {
-        return "Sign-in was canceled.";
+        return "Sign-in was cancelled.";
     }
     if (code === "auth/popup-blocked") {
         return "The browser blocked the sign-in window. Allow pop-ups for playleh.com and retry, or open this page in Safari or Chrome.";

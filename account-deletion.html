@@ -29,10 +29,10 @@
                         <div class="section-title">
                             <h1>Delete your MahjongLeh account</h1>
                             <p class="deletion-lede">
-                                <strong>Linked account?</strong> Sign in with the Apple or Google account you linked in MahjongLeh. No reinstall is needed.
+                                <strong>Linked account?</strong> If you used Continue with Apple or Continue with Google in MahjongLeh, sign in below with that same account. No reinstall is needed.
                             </p>
                             <p class="deletion-lede">
-                                <strong>Played as a guest?</strong> On your original device, go to the main menu, open <strong>Options</strong>, select <strong>About &amp; privacy</strong> and choose <strong>Delete account</strong>. Do this before uninstalling. If you don’t see this option, update the app. We can’t find a guest account by email.
+                                <strong>Played as a guest?</strong> On your original device, go to the main menu, open <strong>Options</strong>, select <strong>About &amp; privacy</strong> and choose <strong>Delete account</strong>. Do this before uninstalling. If you don’t see this option, update the app. If it’s still missing, the app has no ranked or online account to delete on that device. If you already uninstalled the app, reinstall it on the same device and look for the option. This may not bring your guest account back. We can’t find a guest account by email.
                             </p>
                         </div>
 
@@ -44,7 +44,7 @@
                             <div class="deletion-card-body">
                                 <h2 id="sign-in-title" tabindex="-1">Sign in to your linked account</h2>
                                 <p>
-                                    You’ll confirm before deletion. Choosing an unlinked account can create an empty account. We’ll try to remove that empty account automatically.
+                                    Nothing is deleted until you review and confirm. Choose the same Apple or Google account you use in MahjongLeh. If you choose a different one, sign-in may create an empty account, which we’ll try to remove.
                                 </p>
                                 <div class="provider-actions">
                                     <button id="google-sign-in" class="dl-button dl-button-secondary" type="button" disabled>
@@ -66,13 +66,14 @@
                             <div class="deletion-card-body">
                                 <h2 id="confirmation-title" tabindex="-1">Review permanent deletion</h2>
                                 <p id="verified-provider" class="verified"></p>
-                                <p id="recent-account" class="account-warning" hidden>This account is less than an hour old. If you only just started playing, that is expected. If you have played for longer, this is not your main account. Choose “Use a different account” below.</p>
-                                <p id="selected-account">Only the account you just selected will be deleted. An interrupted sign-in may have created an empty account. If you’re unsure, stop and check which account you used in MahjongLeh.</p>
+                                <p id="recent-account" class="account-warning" hidden>This account is less than an hour old. If you only just started playing online or linked your account, that is expected. Otherwise it may not be the account you play with. If you’re unsure, stop and choose “Use a different account” below.</p>
+                                <p id="selected-account">Only this account will be deleted. If you’re unsure it’s the right one, stop and check which account you use in MahjongLeh. An interrupted sign-in may have created an empty account.</p>
                                 <p>Confirm within 3 minutes of signing in, or you’ll need to sign in again. If this page closes before it says “Deletion completed”, come back and sign in with the same account to finish.</p>
                                 <div id="membership" role="status" aria-live="polite" aria-atomic="true" hidden></div>
                                 <ul class="consequences">
                                     <li>Deletion is permanent. Your account, rankings and hand records cannot be recovered.</li>
-                                    <li>Deleting your account does not cancel an active or pending subscription or transfer a purchase to a new account.</li>
+                                    <li>If you have Supporter, our paid subscription, you will lose it on this account, even if you have paid time left.</li>
+                                    <li>Deleting your account does not cancel a subscription. The store keeps charging you until you cancel there. A new account does not automatically get your purchases.</li>
                                     <li>We retain purchase and ownership records for financial reporting, fraud prevention and recovery.</li>
                                 </ul>
                                 <div class="subscription-links" aria-label="Manage subscriptions">
@@ -107,8 +108,11 @@
                             <div class="deletion-card-body">
                                 <h2 id="completion-title" tabindex="-1">Deletion completed</h2>
                                 <p>
-                                    The MahjongLeh account linked to this sign-in was deleted and the associated
-                                    data-deletion request was submitted.
+                                    Your MahjongLeh account is deleted. We are now removing your scores and hand records, usually
+                                    within minutes. Our next regular cleanup removes any support reports you sent.
+                                </p>
+                                <p>
+                                    If you have a subscription, the store keeps charging you until you cancel it there.
                                 </p>
                                 <p>
                                     If you also played as a guest, that account is separate. Delete it in Options in the app.
@@ -129,8 +133,9 @@
                         <section class="deletion-info" aria-labelledby="deletion-effects">
                             <h2 id="deletion-effects">What happens to your data</h2>
                             <p>
-                                Deletion is permanent. We remove your account, ranked scores, hand records and
-                                leaderboard entries. Other players’ reports can remain for up to 30 days. We keep a minimal record
+                                Deletion is permanent. We delete your account, display name, ranked scores, hand records,
+                                leaderboard entries, online achievement records and the support reports you sent. A report another
+                                player sent about a game you played can stay for up to 30 days. We keep a minimal record
                                 of deletion to prevent the account from being credited again. Our <a href="privacy-policy.html#deletion">Privacy Policy</a> explains what we keep and why.
                                 Deleting the app alone does not delete your account.
                             </p>
@@ -145,15 +150,15 @@
                                 that billed you to stop renewal. You can request deletion immediately.
                             </p>
                             <div class="subscription-links">
-                                <a href="https://apps.apple.com/account/subscriptions" target="_blank" rel="noopener noreferrer">App Store subscriptions</a>
                                 <a href="https://play.google.com/store/account/subscriptions?package=com.playleh.mahjongleh" target="_blank" rel="noopener noreferrer">Google Play subscriptions</a>
+                                <a href="https://apps.apple.com/account/subscriptions" target="_blank" rel="noopener noreferrer">App Store subscriptions</a>
                             </div>
                         </section>
 
                         <aside class="support-card" aria-labelledby="support-title">
                             <h2 id="support-title">Sign-in, deletion or purchase help</h2>
                             <p>For technical help with sign-in or recovering a purchase, contact <a href="mailto:contact@playleh.com?subject=MahjongLeh%20account%20or%20purchase%20help">contact@playleh.com</a>.
-                                If you have continued with an Apple or Google account and can’t delete it here or in the app, email us and we’ll help you delete it. We’ll ask you to confirm that the account is yours. This is only for Apple or Google accounts. We can’t find or delete a guest account by email. Never send passwords, sign-in codes, tokens or receipts.</p>
+                                If you have continued with an Apple or Google account in MahjongLeh and can’t delete it here or in the app, email us and we’ll help you delete it. We’ll ask you to confirm that the account is yours. This is only for Apple or Google accounts. We can’t find or delete a guest account by email. Never send passwords, sign-in codes, tokens or receipts.</p>
                         </aside>
                     </div>
                 </div>

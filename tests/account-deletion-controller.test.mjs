@@ -480,12 +480,19 @@ test("the dedicated web registration and script-free guest instructions stay ava
     assert.match(bootstrap, /appId: "1:822092511461:web:809906a12d0877cceabc0c"/);
     // Email deletion is only for accounts that continued with Apple or Google.
     const privacy = readFileSync(new URL("../privacy-policy.html", import.meta.url), "utf8");
-    assert.match(page, /continued with an Apple or Google account and can’t delete it here/);
+    assert.match(page, /continued with an Apple or Google account in MahjongLeh and can’t delete it here/);
     assert.match(page, /can’t find or delete a guest account by email/);
-    assert.match(privacy, /continued with an Apple or Google account and cannot use that page.*contact@playleh\.com/);
+    assert.match(privacy, /continued with an Apple or Google account in MahjongLeh and cannot use that page.*contact@playleh\.com/);
     assert.match(privacy, /only for accounts that continued with Apple or Google.*cannot find or delete a guest account by email/);
     // Google removes only data recorded under the account ID. Do not promise more.
-    assert.match(privacy, /ask Google to delete the Analytics data recorded under that ID\. This does not cover data recorded without an account or by older app versions\./);
+    assert.match(privacy, /ask Google to delete the Analytics data recorded under that ID\. This does not cover data recorded without an account, data recorded by older app versions or data sent after that request/);
+    // The page and the policy must list the same deleted data and say that Supporter is lost.
+    for (const text of [page, privacy].map(value => value.replace(/\s+/g, " "))) {
+        for (const item of ["display name", "ranked scores", "hand records", "leaderboard entries", "online achievement records", "support reports"]) {
+            assert(text.includes(item), item);
+        }
+        assert.match(text, /lose (?:it|Supporter) on (?:this|that) account, even if you have paid time left/);
+    }
     assert.doesNotMatch(page, /request by email|deletion%20request/i);
     assert.match(page, /mailto:contact@playleh.com/);
     assert.match(page, /main menu.*Options.*About &amp; privacy.*Delete account/);

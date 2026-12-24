@@ -9,8 +9,10 @@ const states = new Map([
     ["ABSENT", "no subscription recorded"],
 ]);
 const renewals = new Map([
-    ["EXPECTED", "renewal expected"], ["STOPPED", "renewal stopped"], ["UNKNOWN", "renewal unknown"],
+    ["EXPECTED", "set to renew"], ["STOPPED", "not set to renew"], ["UNKNOWN", "renewal unknown"],
 ]);
+
+const noMembership = "We have no record of a Supporter subscription on this account. If you think you subscribed, check your store.";
 
 function validTime(value) {
     return Number.isSafeInteger(value) && value > 0 && value <= 253402300799999;
@@ -46,11 +48,12 @@ export function describeMembership(data) {
             || (op.kind === "PURCHASE" && !seen.size)) return membershipUnavailable;
         lines.push(`MahjongLeh recorded an unfinished ${op.kind === "PURCHASE" ? "purchase" : "restore"} attempt for ${stores.get(op.store)}. Check that store for the outcome.`);
     }
-    if (!lines.length && !seen.size) return membershipUnavailable;
+    // An empty list means that the server has never recorded a subscription for this account.
+    if (!lines.length) return noMembership;
     const when = new Date(data.asOfMs).toLocaleString();
     lines.unshift(data.confirmed
-        ? `Our records showed paid or grace-period Supporter coverage at ${when}.`
-        : `We couldn’t confirm Supporter coverage at ${when}. Check both stores for any ongoing billing.`);
+        ? `Our records showed that you had Supporter, our paid subscription, at ${when}. You will lose it when you delete this account.`
+        : `We couldn’t confirm whether you had Supporter, our paid subscription, at ${when}. Check both stores for any ongoing billing.`);
     return lines.join("\n");
 }
 

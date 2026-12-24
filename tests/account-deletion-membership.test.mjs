@@ -10,23 +10,27 @@ const both = { version: 1, asOfMs: 1700000001000, confirmed: true, stores: [appl
 
 test("both billing stores, renewal and grace are distinguished from access", () => {
     const text = describeMembership(both);
-    assert.match(text, /records showed paid or grace-period Supporter coverage/);
-    assert.match(text, /App Store last reported paid, renewal expected/);
+    assert.match(text, /records showed that you had Supporter, our paid subscription.*You will lose it/);
+    assert.match(text, /App Store last reported paid, set to renew/);
     assert.match(text, /Google Play last reported in a grace period, renewal unknown/);
     const stale = describeMembership({ ...both, confirmed: false });
     assert.match(stale, /couldn’t confirm/);
     assert.match(stale, /App Store last reported paid/);
     for (const state of ["HOLD", "PAUSED", "REVOKED", "EXPIRED"]) {
-        assert.match(describeMembership({ ...both, confirmed: false, stores: [{ ...apple, state, renewal: "STOPPED" }, play] }), /renewal stopped/);
+        assert.match(describeMembership({ ...both, confirmed: false, stores: [{ ...apple, state, renewal: "STOPPED" }, play] }), /not set to renew/);
     }
 });
 
 test("unobserved and pending results never imply cancellation", () => {
     const unobserved = { ...both, confirmed: false, stores: [] };
-    assert.equal(describeMembership(unobserved), membershipUnavailable);
+    // The server sends an empty list only when it has no Supporter record for the account.
+    const none = describeMembership(unobserved);
+    assert.match(none, /^We have no record of a Supporter subscription on this account\. If you think you subscribed, check your store\.$/);
+    assert.equal(describeMembership({ ...unobserved, confirmed: true }), membershipUnavailable);
     const pending = { store: "PLAY_STORE", kind: "RESTORE" };
     assert.match(describeMembership({ ...unobserved, pending }), /MahjongLeh recorded an unfinished restore attempt for Google Play/);
     const stores = [apple, play].map(row => ({ ...row, state: "ABSENT", renewal: "UNKNOWN" }));
+    assert.equal(describeMembership({ ...unobserved, stores }), none);
     assert.match(describeMembership({ ...unobserved, stores, pending: { ...pending, kind: "PURCHASE" } }), /MahjongLeh recorded an unfinished purchase attempt for Google Play/);
 });
 
