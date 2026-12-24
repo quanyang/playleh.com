@@ -484,6 +484,8 @@ test("the dedicated web registration and script-free guest instructions stay ava
     assert.match(page, /can’t find or delete a guest account by email/);
     assert.match(privacy, /continued with an Apple or Google account and cannot use that page.*contact@playleh\.com/);
     assert.match(privacy, /only for accounts that continued with Apple or Google.*cannot find or delete a guest account by email/);
+    // Google removes only data recorded under the account ID. Do not promise more.
+    assert.match(privacy, /ask Google to delete the Analytics data recorded under that ID\. This does not cover data recorded without an account or by older app versions\./);
     assert.doesNotMatch(page, /request by email|deletion%20request/i);
     assert.match(page, /mailto:contact@playleh.com/);
     assert.match(page, /main menu.*Options.*About &amp; privacy.*Delete account/);
