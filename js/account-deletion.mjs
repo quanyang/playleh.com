@@ -16,8 +16,11 @@ import {
 
 import {
     DeletionWorkflowError,
+    confirmsDeletion,
     createDeletionWorkflow,
     deletionEndpointFor,
+    describeAccountAge,
+    diagnosticCodeFor,
     recentLogin,
     fetchWithTimeout,
     membershipUnavailable,
@@ -48,6 +51,7 @@ let signInUncertain = false;
 let visitGeneration = 0;
 let operationActive = false;
 let cooldownTimer;
+let focusBeforeOperation = null;
 const deleteLabel = elements.deleteAccount.textContent.trim();
 
 export async function start(firebaseConfig) {
@@ -58,6 +62,12 @@ export async function start(firebaseConfig) {
         showStatus("Secure sign-in is unavailable. Try again later. Guests can delete their account in MahjongLeh.");
         return;
     }
+    showStatus("Loading secure sign-in…");
+    // On phones Firebase waits for a Google script here. It can stall without failing.
+    const slowLoad = setTimeout(() => showStatus(
+        "Secure sign-in is taking too long to load. Check your connection and any content blocker, then reload this page.",
+        "error",
+    ), 12_000);
     try {
         const app = initializeApp(firebaseConfig);
         auth = initializeAuth(app, {
@@ -74,7 +84,16 @@ export async function start(firebaseConfig) {
             if (lookup && lookup.user !== user) clearMembership();
             // A closed popup can still finish a credential exchange. Never
             // adopt the late user or remove an account without its metadata.
-            if (user && signInUncertain && user === auth.currentUser) void safeSignOut();
+            // A running operation checks that its own user is still current.
+            if (!user || !signInUncertain || operationActive || user !== auth.currentUser
+                || workflow.ownsSession(user)) return;
+            if (elements.confirmationPanel.hidden) {
+                void safeSignOut();
+            } else {
+                void resetFlow().then(() => showStatus(
+                    messageForError(new DeletionWorkflowError("session-changed")), "error",
+                ));
+            }
         });
         window.addEventListener("pagehide", () => {
             visitGeneration++;
@@ -100,6 +119,8 @@ export async function start(firebaseConfig) {
             + "retry later or contact PlayLeh support.",
             "error",
         );
+    } finally {
+        clearTimeout(slowLoad);
     }
 }
 
@@ -120,6 +141,7 @@ const workflow = createDeletionWorkflow({
                 ? "unknown"
                 : additionalInfo.isNewUser ? "new" : "existing",
             appleAccessToken: appleCredential?.accessToken ?? null,
+            identities: result.user.providerData.map(item => `${item.providerId}:${item.uid}`),
         };
     },
 
@@ -162,6 +184,8 @@ const workflow = createDeletionWorkflow({
     },
 
     async prepareDeletion(idToken) {
+        // Closing the page from here can leave the account partly deleted.
+        window.addEventListener("beforeunload", warnBeforeLeaving);
         return fetchWithTimeout(
             fetch,
             deletionEndpoint,
@@ -263,11 +287,44 @@ function showRecoverySupport(outcome, cleanupConfirmed) {
     );
 }
 
+function warnBeforeLeaving(event) {
+    event.preventDefault();
+}
+
+function describeAccount(provider) {
+    const { created, recent } = describeAccountAge(auth.currentUser?.metadata);
+    const name = provider === "apple" ? "Apple" : "Google";
+    let text = `Verified with ${name}.`;
+    if (created) text += ` This MahjongLeh account was created on ${created.toLocaleDateString(undefined, { dateStyle: "long" })}.`;
+    if (recent) {
+        text += " It is less than an hour old, so it may be an empty account from an interrupted sign-in. "
+            + "If you have played with your account for longer, choose a different account.";
+    }
+    return text;
+}
+
+function showCompletion(result) {
+    elements.confirmationPanel.hidden = true;
+    elements.signInPanel.hidden = true;
+    elements.completionPanel.hidden = false;
+    elements.appleFollowUp.hidden = !result.appleRevocationPending;
+    showStatus("Account deletion completed.", "success");
+    document.querySelector("#completion-title")?.focus();
+}
+
 async function beginSignIn(provider) {
     setBusy(true);
     showStatus("Opening secure sign-in…");
+    // The window can open behind this one, or never open if a script stalls.
+    const slowSignIn = setTimeout(() => showStatus(
+        "Use the window that opened to finish signing in. If you can’t find it, reload this page and try again.",
+    ), 15_000);
     try {
         const result = await workflow.signIn(provider);
+        if (result.kind === "deleted") {
+            showCompletion(result);
+            return;
+        }
         if (result.kind === "recovery-uncertain") {
             showRecoverySupport(result, true);
             return;
@@ -281,9 +338,7 @@ async function beginSignIn(provider) {
             return;
         }
         elements.useDifferentAccount.textContent = workflow.recoveryPending ? "Sign in again" : "Use a different account";
-        elements.verifiedProvider.textContent = provider === "apple"
-            ? "Verified with Apple. No account identifier is shown on this page."
-            : "Verified with Google. No account identifier is shown on this page.";
+        elements.verifiedProvider.textContent = describeAccount(provider);
         elements.signInPanel.hidden = true;
         elements.confirmationPanel.hidden = false;
         void showMembership();
@@ -293,10 +348,12 @@ async function beginSignIn(provider) {
         showStatus("Sign-in verified. Review the selected account and deletion consequences before continuing.", "success");
         document.querySelector("#confirmation-title")?.focus();
     } catch (error) {
-        if (error instanceof DeletionWorkflowError && error.code === "account-status-unknown") {
+        if (error instanceof DeletionWorkflowError
+            && (error.code === "account-status-unknown" || error.code === "sign-in-interrupted")) {
             signInUncertain = true;
-            if (auth.currentUser) await safeSignOut();
         }
+        // A late user from an earlier attempt can arrive while this one runs.
+        if (auth.currentUser && !workflow.ownsSession(auth.currentUser)) await safeSignOut();
         if (error instanceof DeletionWorkflowError && error.code === "recovery-cleanup-failed") {
             showRecoverySupport(error, false);
             return;
@@ -307,6 +364,7 @@ async function beginSignIn(provider) {
         }
         showStatus(messageForError(error), "error", error);
     } finally {
+        clearTimeout(slowSignIn);
         setBusy(false);
     }
 }
@@ -320,28 +378,28 @@ async function completeDeletion() {
     showStatus("Submitting the deletion request. Do not close this page…");
     try {
         const result = await workflow.deleteAccount();
-        elements.confirmationPanel.hidden = true;
-        elements.signInPanel.hidden = true;
-        elements.completionPanel.hidden = false;
-        elements.appleFollowUp.hidden = !result.appleRevocationPending;
-        showStatus("Account deletion completed.", "success");
-        document.querySelector("#completion-title")?.focus();
+        showCompletion(result);
     } catch (error) {
         if (error instanceof DeletionWorkflowError && error.preparationCompleted) {
             await resetToSignIn();
             showStatus("Sign in again with the same account and retry.", "error");
         } else {
-            elements.acknowledge.checked = false;
-            elements.deletePhrase.value = "";
+            const signInAgain = !workflow.hasVerifiedSession || error?.status === 401 || error?.code === "sign-in-required";
+            // A timed retry repeats the request the player just confirmed for this account.
+            const keepConsent = !signInAgain && workflow.retrySecondsRemaining > 0 && hasConsent();
+            if (!keepConsent) clearConsent();
             elements.useDifferentAccount.textContent = workflow.recoveryPending ? "Sign in again" : "Use a different account";
-            showStatus(messageForError(error), "error", error);
-            if (!workflow.hasVerifiedSession || error?.status === 401 || error?.code === "sign-in-required") {
+            const confirmAgain = !signInAgain && !keepConsent && error?.status !== 403 && error?.code !== "confirmation-expired";
+            showStatus(messageForError(error)
+                + (confirmAgain ? " To retry, tick the box and type DELETE again." : ""), "error", error);
+            if (signInAgain) {
                 await resetToSignIn();
             } else if (!workflow.recoveryPending) {
                 void showMembership();
             }
         }
     } finally {
+        window.removeEventListener("beforeunload", warnBeforeLeaving);
         setBusy(false);
     }
 }
@@ -372,7 +430,7 @@ async function resetToSignIn() {
 }
 
 function hasConsent() {
-    return elements.acknowledge.checked && elements.deletePhrase.value.trim() === "DELETE";
+    return elements.acknowledge.checked && confirmsDeletion(elements.deletePhrase.value);
 }
 
 function clearConsent() {
@@ -391,6 +449,8 @@ function updateDeleteAvailability() {
 }
 
 function setBusy(busy) {
+    // Disabling the button that was just used drops keyboard focus.
+    if (busy) focusBeforeOperation = document.activeElement;
     operationActive = busy;
     elements.googleSignIn.disabled = busy;
     elements.appleSignIn.disabled = busy;
@@ -401,7 +461,20 @@ function setBusy(busy) {
         elements.deleteAccount.disabled = true;
     } else {
         updateDeleteAvailability();
+        restoreFocus();
     }
+}
+
+function restoreFocus() {
+    const active = document.activeElement;
+    if (active && active !== document.body && !active.disabled) return;
+    const target = [
+        focusBeforeOperation,
+        document.querySelector("#confirmation-title"),
+        document.querySelector("#sign-in-title"),
+        elements.status,
+    ].find(item => item && item !== document.body && !item.disabled && item.getClientRects().length > 0);
+    target?.focus({ preventScroll: true });
 }
 
 function disableInteractiveControls() {
@@ -436,10 +509,16 @@ function showStatus(message, kind = "info", outcome = null) {
     elements.status.scrollIntoView?.({ block: "nearest" });
 }
 
+// Give support something to act on. These codes never contain account details.
+function supportReference(error) {
+    const code = error?.causeCode ?? diagnosticCodeFor(error);
+    return ` Error code: ${code}${error?.status ? `-${error.status}` : ""}.`;
+}
+
 function messageForError(error) {
-    if (error instanceof DeletionWorkflowError) {
+    if (error instanceof DeletionWorkflowError && error.code !== "sign-in-interrupted") {
         if (error.code === "login-stale") {
-            return "Your sign-in is too old. Sign in again with the same account and review the deletion request.";
+            return "Your sign-in is too old. Sign in again, then confirm within 3 minutes.";
         }
         if (error.code === "confirmation-expired") {
             return "Please review and confirm deletion again.";
@@ -451,43 +530,56 @@ function messageForError(error) {
             return "Another account operation is already in progress.";
         }
         if (error.code === "account-status-unknown") {
-            return "We could not verify whether this account was already linked to MahjongLeh. Contact support for help with sign-in before retrying.";
+            return "We could not verify whether this account was already linked to MahjongLeh. Reload this page to try again, or contact support."
+                + supportReference(error);
         }
         if (error.code === "new-account-cleanup-failed") {
-            return "This provider was not linked to an existing MahjongLeh account, and the new empty sign-in account could not be cleaned up automatically. Contact PlayLeh support before retrying.";
+            return "That sign-in was not linked to a MahjongLeh account. It created an empty account that we could not remove. To delete your real account, reload this page and choose the sign-in you use in MahjongLeh. If that does not work, contact support."
+                + supportReference(error);
         }
         if (error.code === "session-changed" || error.code === "sign-in-required") {
-            return "The in-memory sign-in changed. Sign in again before retrying.";
+            return "Your sign-in on this page changed. Sign in again before retrying.";
         }
         if (error.code === "preparation-unknown" || error.code === "request-timeout") {
-            return "We lost contact with the deletion service. Some steps may already be complete. Retry with the same account.";
+            return "We got no reply from the deletion service. Some steps may already be complete. Retry with the same account, or try again later.";
         }
         if (error.code === "backend-rejected") {
             if (error.status === 401) {
                 return "We could not verify your sign-in. Sign in again before retrying.";
             }
             if (error.status === 403) {
-                return "We could not verify this request. Contact support for help with this error.";
+                return "We could not verify this request. Contact support for help with this error." + supportReference(error);
             }
             if (error.status === 429 || error.status === 503) {
                 const reason = error.status === 429 ? "Too many attempts." : "Some deletion steps may already be complete.";
                 return reason + " Retry with the same account when the button is available.";
             }
-            return "Some steps may already be complete. Retry with the same account or contact support.";
+            return "Some steps may already be complete. Retry with the same account or contact support." + supportReference(error);
         }
     }
-    const code = typeof error?.code === "string" ? error.code : "";
+    const code = error?.causeCode ?? (typeof error?.code === "string" ? error.code : "");
+    if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+        return "Sign-in did not finish. If you closed the window, try again. If you completed the sign-in, check your connection and try again.";
+    }
+    if (code === "auth/network-request-failed" && error?.code !== "sign-in-interrupted") {
+        // Refreshing the sign-in failed before anything was sent to our server.
+        return "We could not reach the sign-in service. Check your connection.";
+    }
+    if (code === "auth/internal-error" || code === "auth/network-request-failed") {
+        // Firebase remembers some failed checks until the page is reloaded.
+        return "We could not reach the sign-in service. Check your connection and any content blocker, then reload this page and try again.";
+    }
+    if (code === "auth/user-disabled") {
+        return "This account is disabled. Contact support for help." + supportReference(error);
+    }
     if (code === "auth/user-cancelled") {
         return "Sign-in was canceled.";
     }
     if (code === "auth/popup-blocked") {
-        return "The browser blocked the sign-in window. Allow pop-ups for playleh.com and retry.";
+        return "The browser blocked the sign-in window. Allow pop-ups for playleh.com and retry, or open this page in Safari or Chrome.";
     }
     if (code === "auth/account-exists-with-different-credential") {
         return "That account is linked through a different provider. Try the Apple or Google method originally used in MahjongLeh.";
-    }
-    if (code === "auth/network-request-failed") {
-        return "The sign-in service is temporarily unreachable. Please check your connection and retry.";
     }
     if (code === "auth/web-storage-unsupported"
         || code === "auth/operation-not-supported-in-this-environment") {
@@ -499,7 +591,8 @@ function messageForError(error) {
     if (code === "auth/operation-not-allowed") {
         return "This sign-in provider is not configured for web account recovery yet. Please contact PlayLeh support.";
     }
-    return "The account operation could not be completed. Please retry with the same account or contact support.";
+    return "The account operation could not be completed. Please retry with the same account or contact support."
+        + supportReference(error);
 }
 
 async function safeSignOut() {

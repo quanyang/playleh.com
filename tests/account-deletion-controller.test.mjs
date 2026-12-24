@@ -4,7 +4,9 @@ import test from "node:test";
 
 import {
     DeletionWorkflowError,
+    confirmsDeletion,
     createDeletionWorkflow,
+    describeAccountAge,
     deletionEndpointFor,
     diagnosticCodeFor,
     recentLogin,
@@ -776,7 +778,7 @@ test("unknown account metadata on recovery retains the original Apple follow-up"
     assert.equal(subject.workflow.hasVerifiedSession, false);
 });
 
-test("a lost provider response cannot turn an empty account into a verified one", async () => {
+test("an interrupted sign-in creates no session and allows another attempt", async () => {
     for (const code of ["auth/popup-closed-by-user", "auth/cancelled-popup-request", "auth/network-request-failed", "auth/internal-error", undefined]) {
         let attempts = 0;
         const subject = fixture({
@@ -785,12 +787,14 @@ test("a lost provider response cannot turn an empty account into a verified one"
                 return { user: subject.user, accountStatus: "existing" };
             },
         });
-        const unknown = { code: "account-status-unknown", appleRevocationPending: true };
-        await assert.rejects(subject.workflow.signIn("apple"), unknown);
-        await assert.rejects(subject.workflow.signIn("apple"), unknown);
+        await assert.rejects(subject.workflow.signIn("apple"), {
+            code: "sign-in-interrupted", causeCode: code ?? null, appleRevocationPending: false,
+        });
+        assert.equal(subject.workflow.hasVerifiedSession, false);
         await assert.rejects(subject.workflow.deleteAccount(), { code: "sign-in-required" });
-        assert.equal(attempts, 1);
         assert.deepEqual(subject.calls, ["sign-out"]);
+        assert.equal((await subject.workflow.signIn("apple")).kind, "ready");
+        assert.equal(attempts, 2);
     }
 });
 
@@ -875,10 +879,10 @@ test("fresh issuance does not extend the sign-in window", () => {
     }
 });
 
-test("stale sign-in requires the same owner before preparation begins", async () => {
+test("stale sign-in sends nothing and does not tie the page to that account", async () => {
     let current;
     const owner = { uid: "original" }, other = { uid: "other" };
-    const users = [owner, other, owner];
+    const users = [owner, other];
     let stale = true;
     const subject = fixture({
         async signIn() { current = users.shift(); return { user: current, accountStatus: "existing" }; },
@@ -887,13 +891,13 @@ test("stale sign-in requires the same owner before preparation begins", async ()
             if (stale) throw new DeletionWorkflowError("login-stale");
             return "firebase-token";
         },
-        async deleteFirebaseUser(user) { assert.equal(user, owner); },
+        async deleteFirebaseUser(user) { assert.equal(user, other); },
     });
     await subject.workflow.signIn("google");
     await assert.rejects(subject.workflow.deleteAccount(), { code: "login-stale" });
+    await assert.rejects(subject.workflow.deleteAccount(), { code: "sign-in-required" });
     assert.equal(subject.workflow.recoveryPending, false);
     await subject.workflow.reset();
-    await assert.rejects(subject.workflow.signIn("google"), { code: "different-account" });
     assert.equal(subject.calls.includes("prepare"), false);
     stale = false;
     await subject.workflow.signIn("google");
@@ -940,4 +944,90 @@ test("same owner returns after uncertain Firebase removal and a later 503 remain
     assert.equal((await subject.workflow.signIn("google")).kind, "account-not-found");
     assert.equal(subject.workflow.preparationRecorded, true);
     assert.equal(subject.workflow.recoveryPending, true);
+});
+
+test("an interrupted sign-in during recovery still accepts only the original owner", async () => {
+    const owner = { uid: "original" }, other = { uid: "other" };
+    let current = owner, closed = false, removed = false;
+    const subject = fixture({
+        isCurrentUser: u => u === current,
+        async signIn() {
+            if (closed) throw Object.assign(new Error("closed"), { code: "auth/popup-closed-by-user" });
+            return { user: current, accountStatus: "existing" };
+        },
+        async deleteFirebaseUser() { if (!removed) { removed = true; throw new Error("removal failed"); } },
+    });
+    await subject.workflow.signIn("google");
+    await assert.rejects(subject.workflow.deleteAccount(), { code: "firebase-delete-failed" });
+    closed = true;
+    await assert.rejects(subject.workflow.signIn("google"), { code: "sign-in-interrupted" });
+    assert.equal(subject.workflow.recoveryPending, true);
+    closed = false;
+    current = other;
+    await assert.rejects(subject.workflow.signIn("google"), { code: "different-account" });
+    current = owner;
+    await subject.workflow.signIn("google");
+    assert.equal((await subject.workflow.deleteAccount()).kind, "deleted");
+});
+
+test("a removed provider identity on a new user confirms a deletion whose reply was lost", async () => {
+    for (const [identities, attempted, cleanupFails, expected] of [
+        [["google.com:1"], true, false, "deleted"],
+        [["google.com:2"], true, false, "recovery-uncertain"],
+        [[], true, false, "recovery-uncertain"],
+        // Without a removal attempt the original user must still exist.
+        [["google.com:1"], false, false, "account-not-found"],
+        [["google.com:1"], true, true, null],
+    ]) {
+        const owner = { uid: "original" }, empty = { uid: "empty" };
+        let current = owner;
+        const subject = fixture({
+            isCurrentUser: u => u === current,
+            async signIn() {
+                return current === owner
+                    ? { user: owner, accountStatus: "existing", appleLinked: true, identities: ["google.com:1", "apple.com:9"] }
+                    : { user: empty, accountStatus: "new", identities };
+            },
+            async prepareDeletion() { return { status: attempted ? 204 : 500 }; },
+            async deleteFirebaseUser() { throw new Error("reply lost"); },
+            async discardNewAccount() {
+                if (cleanupFails) throw new Error("cleanup failed");
+                return { appleRevocationPending: false };
+            },
+        });
+        await subject.workflow.signIn("google");
+        await assert.rejects(subject.workflow.deleteAccount(), DeletionWorkflowError);
+        current = empty;
+        if (expected === null) {
+            await assert.rejects(subject.workflow.signIn("google"), { code: "recovery-cleanup-failed" });
+        } else {
+            assert.deepEqual(await subject.workflow.signIn("google"), {
+                kind: expected, appleRevocationPending: attempted,
+            });
+        }
+        assert.equal(subject.workflow.recoveryPending, expected !== "deleted");
+        assert.equal(subject.workflow.hasVerifiedSession, false);
+    }
+});
+
+test("the confirmation word ignores letter case, width and surrounding spaces only", () => {
+    for (const value of ["DELETE", "delete", " Delete ", "\uff24\uff25\uff2c\uff25\uff34\uff25"]) {
+        assert.equal(confirmsDeletion(value), true, value);
+    }
+    for (const value of ["", "DELET", "DELETE.", "DE LETE", "DELETED", "L\u00d6SCHEN"]) {
+        assert.equal(confirmsDeletion(value), false, value);
+    }
+});
+
+test("account age flags only an account first used within the hour before sign-in", () => {
+    const created = "Thu, 24 Dec 2026 01:00:00 GMT";
+    const at = lastSignInTime => describeAccountAge({ creationTime: created, lastSignInTime });
+    assert.equal(at("Thu, 24 Dec 2026 01:00:14 GMT").recent, true);
+    assert.equal(at("Thu, 24 Dec 2026 01:59:59 GMT").recent, true);
+    assert.equal(at("Thu, 24 Dec 2026 02:00:00 GMT").recent, false);
+    assert.equal(at(undefined).recent, false);
+    assert.equal(at(created).created.toISOString(), "2026-12-24T01:00:00.000Z");
+    for (const metadata of [undefined, {}, { creationTime: "never" }]) {
+        assert.deepEqual(describeAccountAge(metadata), { created: null, recent: false });
+    }
 });

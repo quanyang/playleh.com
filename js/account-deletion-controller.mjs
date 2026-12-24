@@ -6,6 +6,7 @@ export class DeletionWorkflowError extends Error {
         this.name = "DeletionWorkflowError";
         this.code = code;
         this.status = options.status ?? null;
+        this.causeCode = typeof options.causeCode === "string" ? options.causeCode : null;
         this.retryAfterSeconds = options.retryAfterSeconds ?? 0;
         this.preparationCompleted = options.preparationCompleted ?? false;
         this.appleRevocationPending = options.appleRevocationPending ?? false;
@@ -89,7 +90,9 @@ export function diagnosticCodeFor(error) {
 }
 
 // These popup outcomes do not indicate that a provider account was created.
-// A lost result is different: the next popup may now report an existing account.
+// Any other failure may have created an empty account that the next popup reports
+// as existing. Another attempt is allowed because a reload would allow it anyway.
+// The review step shows the account's age so an empty account can be recognized.
 const nonCreatingSignInErrors = new Set([
     "auth/popup-blocked",
     // Popup closure can race an accepted credential exchange. Treat it as unknown.
@@ -116,13 +119,28 @@ function retryDelaySeconds(response, wallNow = Date.now) {
     return 3;
 }
 
+// Accept any letter case and the full-width letters some keyboards produce.
+export function confirmsDeletion(value) {
+    return value.normalize("NFKC").trim().toUpperCase() === "DELETE";
+}
+
+// Firebase reports both times from its own clock. An account first used within
+// the hour before this sign-in may be an empty one left by an interrupted attempt.
+export function describeAccountAge(metadata) {
+    const created = Date.parse(metadata?.creationTime);
+    if (!Number.isFinite(created)) return { created: null, recent: false };
+    const age = Date.parse(metadata.lastSignInTime) - created;
+    return { created: new Date(created), recent: age < 3_600_000 };
+}
+
 export function createDeletionWorkflow(dependencies) {
     let session = null;
     // Scope recovery to this open page. Never persist a UID, provider result or bearer.
     let pendingUID = null;
-    let reauthUID = null;
     let preparationRecorded = false;
     let removalAttempted = false;
+    // Provider identities of the user whose removal had no confirmed result.
+    let removedIdentities = [];
     let pendingAppleRevocation = false;
     // A provider can present an unremoved empty account as existing on a later sign-in.
     // Keep this page on the support route even after a reset.
@@ -135,6 +153,14 @@ export function createDeletionWorkflow(dependencies) {
         if (!user || !dependencies.isCurrentUser(user)) {
             throw new DeletionWorkflowError("session-changed", { preparationCompleted, appleRevocationPending });
         }
+    }
+
+    function finishRecovery() {
+        pendingUID = null;
+        preparationRecorded = false;
+        removalAttempted = false;
+        removedIdentities = [];
+        pendingAppleRevocation = false;
     }
 
     async function exclusively(operation) {
@@ -198,8 +224,11 @@ export function createDeletionWorkflow(dependencies) {
                     candidate = await dependencies.signIn(provider);
                 } catch (error) {
                     if (nonCreatingSignInErrors.has(error?.code)) throw error;
-                    // Use the same support-only path as missing account metadata.
-                    candidate = null;
+                    // There is no session, so nothing can be deleted by this attempt.
+                    await bestEffortSignOut(dependencies);
+                    throw new DeletionWorkflowError("sign-in-interrupted", {
+                        causeCode: error?.code, appleRevocationPending: pendingAppleRevocation,
+                    });
                 }
                 if (candidate?.accountStatus === "new") {
                     let cleanup;
@@ -217,11 +246,17 @@ export function createDeletionWorkflow(dependencies) {
                         });
                         throw signInFailure;
                     }
-                    // A previous delete may have succeeded despite a lost reply. Cleaning
-                    // up this empty user tells us nothing about the original account.
+                    const appleRevocationPending = pendingAppleRevocation || cleanup.appleRevocationPending === true;
+                    // Firebase gives each provider identity to one user at a time. When the
+                    // identity we tried to remove belongs to a new user, the original is gone.
+                    if (removalAttempted && removedIdentities.some(id => candidate.identities?.includes(id))) {
+                        finishRecovery();
+                        return { kind: "deleted", appleRevocationPending };
+                    }
+                    // Any other empty user tells us nothing about the original account.
                     return {
                         kind: removalAttempted ? "recovery-uncertain" : "account-not-found",
-                        appleRevocationPending: pendingAppleRevocation || cleanup.appleRevocationPending === true,
+                        appleRevocationPending,
                     };
                 }
                 const uid = candidate?.user?.uid;
@@ -233,8 +268,7 @@ export function createDeletionWorkflow(dependencies) {
                     throw signInFailure;
                 }
                 requireCurrent(candidate.user);
-                const requiredUID = pendingUID ?? reauthUID;
-                if (requiredUID !== null && uid !== requiredUID) {
+                if (pendingUID !== null && uid !== pendingUID) {
                     await bestEffortSignOut(dependencies);
                     throw new DeletionWorkflowError("different-account", {
                         appleRevocationPending: pendingAppleRevocation,
@@ -243,9 +277,9 @@ export function createDeletionWorkflow(dependencies) {
                 // This successful sign-in proves the original Firebase user
                 // still exists. Preserve its preparation and retry deadline.
                 removalAttempted = false;
-                reauthUID = null;
                 session = {
                     uid,
+                    identities: candidate.identities ?? [],
                     provider,
                     user: candidate.user,
                     appleAccessToken: candidate.appleAccessToken ?? null,
@@ -276,7 +310,7 @@ export function createDeletionWorkflow(dependencies) {
                 } catch (error) {
                     requireCurrent(activeSession.user);
                     if (error instanceof DeletionWorkflowError && error.code === "login-stale") {
-                        reauthUID = activeSession.uid;
+                        // Nothing was sent. The next sign-in needs a new review and consent.
                         session = null;
                         await bestEffortSignOut(dependencies);
                     }
@@ -327,6 +361,7 @@ export function createDeletionWorkflow(dependencies) {
                 requireCurrent(activeSession.user, true, appleRevocationPending);
                 try {
                     removalAttempted = true;
+                    removedIdentities = activeSession.identities;
                     await dependencies.deleteFirebaseUser(activeSession.user);
                 } catch {
                     session = null;
@@ -337,10 +372,7 @@ export function createDeletionWorkflow(dependencies) {
                     });
                 }
                 session = null;
-                pendingUID = null;
-                preparationRecorded = false;
-                removalAttempted = false;
-                pendingAppleRevocation = false;
+                finishRecovery();
                 await bestEffortSignOut(dependencies);
                 return { kind: "deleted", appleRevocationPending };
             });

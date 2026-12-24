@@ -32,12 +32,12 @@
                                 <strong>Linked account?</strong> Sign in with the Apple or Google account you linked in MahjongLeh. No reinstall is needed.
                             </p>
                             <p class="deletion-lede">
-                                <strong>Played as a guest?</strong> On your original device, go to the main menu, open <strong>Options</strong>, select <strong>About &amp; privacy</strong> and choose <strong>Delete account</strong>. Do this before uninstalling. We can’t find a guest account by email.
+                                <strong>Played as a guest?</strong> On your original device, go to the main menu, open <strong>Options</strong>, select <strong>About &amp; privacy</strong> and choose <strong>Delete account</strong>. Do this before uninstalling. If you don’t see this option, update the app. We can’t find a guest account by email.
                             </p>
                         </div>
 
                         <noscript><p class="status">Enable JavaScript to sign in and delete a linked account. Guests can use the steps above.</p></noscript>
-                        <div id="status" class="status" role="status" aria-live="polite">If sign-in buttons don’t appear, reload this page in a current browser. Guests can use the steps above.</div>
+                        <div id="status" class="status" role="status" aria-live="polite" tabindex="-1">If sign-in buttons don’t appear, reload this page in a current browser. Guests can use the steps above.</div>
 
                         <section hidden id="sign-in-panel" class="deletion-card" aria-labelledby="sign-in-title">
                             <div class="step-number" aria-hidden="true">1</div>
@@ -67,6 +67,7 @@
                                 <h2 id="confirmation-title" tabindex="-1">Review permanent deletion</h2>
                                 <p id="verified-provider" class="verified"></p>
                                 <p>Only the account you just selected will be deleted. An interrupted sign-in may have created an empty account. If you’re unsure, stop and check which account you used in MahjongLeh.</p>
+                                <p>Confirm within 3 minutes of signing in, or you’ll need to sign in again. If this page closes before it says “Deletion completed”, come back and sign in with the same account to finish.</p>
                                 <div id="membership" role="status" aria-live="polite" aria-atomic="true" hidden></div>
                                 <ul class="consequences">
                                     <li>Deletion is permanent. Your account, rankings and hand records cannot be recovered.</li>
@@ -84,12 +85,13 @@
                                     <span>I understand deletion is permanent and store billing may continue.</span>
                                 </label>
                                 <label class="delete-phrase" for="delete-phrase">
-                                    Type <strong>DELETE</strong> to confirm
+                                    Type <strong translate="no">DELETE</strong> to confirm
                                 </label>
                                 <input id="delete-phrase" class="text-input" type="text" inputmode="text"
-                                       autocomplete="off" autocapitalize="characters" spellcheck="false">
+                                       autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="delete-hint">
+                                <p id="delete-hint" class="privacy-note">The delete button turns on after you tick the box and type the word above.</p>
                                 <div class="destructive-actions">
-                                    <button id="delete-account" class="dl-button dl-button-danger" type="button" disabled>
+                                    <button id="delete-account" class="dl-button dl-button-danger" type="button" aria-describedby="delete-hint" disabled>
                                         Permanently delete account
                                     </button>
                                     <button id="use-different-account" class="dl-button dl-button-link" type="button">
@@ -104,8 +106,12 @@
                             <div class="deletion-card-body">
                                 <h2 id="completion-title" tabindex="-1">Deletion completed</h2>
                                 <p>
-                                    Your MahjongLeh account was deleted and the associated data-deletion
-                                    request was submitted.
+                                    The MahjongLeh account linked to this sign-in was deleted and the associated
+                                    data-deletion request was submitted.
+                                </p>
+                                <p>
+                                    A guest account on your device is separate. To delete it, use Options in the app.
+                                    If you signed in with Google, you can also remove MahjongLeh from the connected apps in your Google Account.
                                 </p>
                                 <p id="apple-follow-up" hidden>
                                     Check &ldquo;Sign in with Apple&rdquo; in your Apple Account settings. If MahjongLeh is still
