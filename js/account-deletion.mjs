@@ -41,6 +41,9 @@ const elements = {
     deleteAccount: document.querySelector("#delete-account"),
     useDifferentAccount: document.querySelector("#use-different-account"),
     appleFollowUp: document.querySelector("#apple-follow-up"),
+    recentAccount: document.querySelector("#recent-account"),
+    selectedAccount: document.querySelector("#selected-account"),
+    newerAccount: document.querySelector("#newer-account"),
 };
 
 const embedded = window.self !== window.top;
@@ -80,7 +83,9 @@ export async function start(firebaseConfig) {
         appleProvider = new OAuthProvider("apple.com");
         elements.status.hidden = true;
         enableSignIn();
-        auth.onAuthStateChanged(user => {
+        // Unlike onAuthStateChanged, this also reports a late sign-in to the same account.
+        // That replaces the user object this review belongs to.
+        auth.onIdTokenChanged(user => {
             if (lookup && lookup.user !== user) clearMembership();
             // A closed popup can still finish a credential exchange. Never
             // adopt the late user or remove an account without its metadata.
@@ -293,14 +298,10 @@ function warnBeforeLeaving(event) {
 
 function describeAccount(provider) {
     const { created, recent } = describeAccountAge(auth.currentUser?.metadata);
-    const name = provider === "apple" ? "Apple" : "Google";
-    let text = `Verified with ${name}.`;
-    if (created) text += ` This MahjongLeh account was created on ${created.toLocaleDateString(undefined, { dateStyle: "long" })}.`;
-    if (recent) {
-        text += " It is less than an hour old, so it may be an empty account from an interrupted sign-in. "
-            + "If you have played with your account for longer, choose a different account.";
-    }
-    return text;
+    elements.verifiedProvider.textContent = `Verified with ${provider === "apple" ? "Apple" : "Google"}.`
+        + (created ? ` This MahjongLeh account was created on ${created.toLocaleDateString(undefined, { dateStyle: "long" })}.` : "");
+    elements.recentAccount.hidden = !recent;
+    elements.selectedAccount.hidden = recent;
 }
 
 function showCompletion(result) {
@@ -308,6 +309,7 @@ function showCompletion(result) {
     elements.signInPanel.hidden = true;
     elements.completionPanel.hidden = false;
     elements.appleFollowUp.hidden = !result.appleRevocationPending;
+    elements.newerAccount.hidden = !result.emptyAccountRemains;
     showStatus("Account deletion completed.", "success");
     document.querySelector("#completion-title")?.focus();
 }
@@ -317,7 +319,8 @@ async function beginSignIn(provider) {
     showStatus("Opening secure sign-in…");
     // The window can open behind this one, or never open if a script stalls.
     const slowSignIn = setTimeout(() => showStatus(
-        "Use the window that opened to finish signing in. If you can’t find it, reload this page and try again.",
+        "Use the window that opened to finish signing in. If you can’t find it, "
+            + (workflow.recoveryPending ? "wait a moment, or reload this page as a last resort." : "reload this page and try again."),
     ), 15_000);
     try {
         const result = await workflow.signIn(provider);
@@ -331,14 +334,14 @@ async function beginSignIn(provider) {
         }
         if (result.kind === "account-not-found") {
             showStatus(
-                "No existing MahjongLeh account was linked to that provider account. "
-                + "The new empty sign-in account was removed. Try the provider and account used in MahjongLeh.",
+                "No MahjongLeh account is linked to that sign-in. If you already deleted your account here, it is gone and you don’t need to do anything else. "
+                + "Otherwise, try the Apple or Google account you use in MahjongLeh. We removed the empty account this sign-in created.",
                 "error", result,
             );
             return;
         }
         elements.useDifferentAccount.textContent = workflow.recoveryPending ? "Sign in again" : "Use a different account";
-        elements.verifiedProvider.textContent = describeAccount(provider);
+        describeAccount(provider);
         elements.signInPanel.hidden = true;
         elements.confirmationPanel.hidden = false;
         void showMembership();
@@ -490,10 +493,10 @@ function showStatus(message, kind = "info", outcome = null) {
     if (workflow.preparationRecorded) {
         message = "Your request was recorded. Deletion of your original account is still unconfirmed. " + message;
     } else if (workflow.recoveryPending) {
-        message = "We cannot confirm deletion of your original account. " + message;
+        message = "We can’t confirm yet that your account was deleted. " + message;
     }
     if (workflow.appleRevocationPending || outcome?.appleRevocationPending === true) {
-        message += " If MahjongLeh is still connected after deletion, remove it in your Apple Account settings.";
+        message += " If MahjongLeh is still connected, you can remove it in your Apple Account settings.";
     }
     elements.status.className = kind === "error"
         ? "status status-error"
@@ -541,7 +544,7 @@ function messageForError(error) {
             return "Your sign-in on this page changed. Sign in again before retrying.";
         }
         if (error.code === "preparation-unknown" || error.code === "request-timeout") {
-            return "We got no reply from the deletion service. Some steps may already be complete. Retry with the same account, or try again later.";
+            return "We got no reply from the deletion service. Some steps may already be complete.";
         }
         if (error.code === "backend-rejected") {
             if (error.status === 401) {
@@ -552,9 +555,9 @@ function messageForError(error) {
             }
             if (error.status === 429 || error.status === 503) {
                 const reason = error.status === 429 ? "Too many attempts." : "Some deletion steps may already be complete.";
-                return reason + " Retry with the same account when the button is available.";
+                return reason + " You can press the delete button again when the countdown ends.";
             }
-            return "Some steps may already be complete. Retry with the same account or contact support." + supportReference(error);
+            return "Some steps may already be complete. If this keeps happening, contact support." + supportReference(error);
         }
     }
     const code = error?.causeCode ?? (typeof error?.code === "string" ? error.code : "");
@@ -566,7 +569,11 @@ function messageForError(error) {
         return "We could not reach the sign-in service. Check your connection.";
     }
     if (code === "auth/internal-error" || code === "auth/network-request-failed") {
-        // Firebase remembers some failed checks until the page is reloaded.
+        // Firebase remembers some failed checks until the page is reloaded. Reloading
+        // during recovery would forget which account the player was deleting.
+        if (workflow.recoveryPending) {
+            return "We could not reach the sign-in service. Check your connection, then try again here. Reload this page only if that keeps failing.";
+        }
         return "We could not reach the sign-in service. Check your connection and any content blocker, then reload this page and try again.";
     }
     if (code === "auth/user-disabled") {

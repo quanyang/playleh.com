@@ -230,6 +230,10 @@ export function createDeletionWorkflow(dependencies) {
                         causeCode: error?.code, appleRevocationPending: pendingAppleRevocation,
                     });
                 }
+                // Firebase gives each provider identity to one user at a time. When an identity
+                // we tried to remove belongs to a different user, the original is gone.
+                const originalRemoved = removalAttempted && candidate?.user?.uid !== pendingUID
+                    && removedIdentities.some(id => candidate?.identities?.includes(id));
                 if (candidate?.accountStatus === "new") {
                     let cleanup;
                     try {
@@ -239,6 +243,11 @@ export function createDeletionWorkflow(dependencies) {
                     } catch (error) {
                         session = null;
                         await bestEffortSignOut(dependencies);
+                        if (originalRemoved) {
+                            const appleRevocationPending = pendingAppleRevocation || error?.appleRevocationPending === true;
+                            finishRecovery();
+                            return { kind: "deleted", appleRevocationPending, emptyAccountRemains: true };
+                        }
                         const code = pendingUID !== null ? "recovery-cleanup-failed" : "new-account-cleanup-failed";
                         signInFailure = new DeletionWorkflowError(code, {
                             appleRevocationPending: pendingAppleRevocation
@@ -247,9 +256,7 @@ export function createDeletionWorkflow(dependencies) {
                         throw signInFailure;
                     }
                     const appleRevocationPending = pendingAppleRevocation || cleanup.appleRevocationPending === true;
-                    // Firebase gives each provider identity to one user at a time. When the
-                    // identity we tried to remove belongs to a new user, the original is gone.
-                    if (removalAttempted && removedIdentities.some(id => candidate.identities?.includes(id))) {
+                    if (originalRemoved) {
                         finishRecovery();
                         return { kind: "deleted", appleRevocationPending };
                     }
@@ -268,6 +275,14 @@ export function createDeletionWorkflow(dependencies) {
                     throw signInFailure;
                 }
                 requireCurrent(candidate.user);
+                if (originalRemoved) {
+                    // An earlier attempt or the app created this newer account. It was never
+                    // reviewed here, so leave it for a separate request.
+                    const appleRevocationPending = pendingAppleRevocation;
+                    finishRecovery();
+                    await bestEffortSignOut(dependencies);
+                    return { kind: "deleted", appleRevocationPending, emptyAccountRemains: true };
+                }
                 if (pendingUID !== null && uid !== pendingUID) {
                     await bestEffortSignOut(dependencies);
                     throw new DeletionWorkflowError("different-account", {

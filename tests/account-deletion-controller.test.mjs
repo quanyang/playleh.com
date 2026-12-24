@@ -977,7 +977,7 @@ test("a removed provider identity on a new user confirms a deletion whose reply 
         [[], true, false, "recovery-uncertain"],
         // Without a removal attempt the original user must still exist.
         [["google.com:1"], false, false, "account-not-found"],
-        [["google.com:1"], true, true, null],
+        [["google.com:1"], true, true, "deleted"],
     ]) {
         const owner = { uid: "original" }, empty = { uid: "empty" };
         let current = owner;
@@ -998,16 +998,51 @@ test("a removed provider identity on a new user confirms a deletion whose reply 
         await subject.workflow.signIn("google");
         await assert.rejects(subject.workflow.deleteAccount(), DeletionWorkflowError);
         current = empty;
-        if (expected === null) {
-            await assert.rejects(subject.workflow.signIn("google"), { code: "recovery-cleanup-failed" });
-        } else {
-            assert.deepEqual(await subject.workflow.signIn("google"), {
-                kind: expected, appleRevocationPending: attempted,
-            });
-        }
+        assert.deepEqual(await subject.workflow.signIn("google"), {
+            kind: expected, appleRevocationPending: attempted,
+            ...(cleanupFails ? { emptyAccountRemains: true } : {}),
+        });
         assert.equal(subject.workflow.recoveryPending, expected !== "deleted");
         assert.equal(subject.workflow.hasVerifiedSession, false);
     }
+});
+
+test("two lost replies still confirm the deletion without touching the newer account", async () => {
+    const owner = { uid: "original" }, newer = { uid: "newer" };
+    let current = owner, lost = false, identities = ["google.com:1"];
+    const subject = fixture({
+        isCurrentUser: u => u === current,
+        async signIn() {
+            if (lost) throw Object.assign(new Error("lost"), { code: "auth/network-request-failed" });
+            return { user: current, accountStatus: "existing", identities };
+        },
+        async deleteFirebaseUser(user) { assert.equal(user, owner); throw new Error("reply lost"); },
+    });
+    await subject.workflow.signIn("google");
+    await assert.rejects(subject.workflow.deleteAccount(), { code: "firebase-delete-failed" });
+    lost = true;
+    await assert.rejects(subject.workflow.signIn("google"), { code: "sign-in-interrupted" });
+    lost = false;
+    current = newer;
+    identities = ["google.com:2"];
+    await assert.rejects(subject.workflow.signIn("google"), { code: "different-account" });
+    identities = ["google.com:1"];
+    subject.calls.length = 0;
+    assert.deepEqual(await subject.workflow.signIn("google"), {
+        kind: "deleted", appleRevocationPending: false, emptyAccountRemains: true,
+    });
+    assert.deepEqual(subject.calls, ["sign-out"]);
+    assert.equal(subject.workflow.hasVerifiedSession, false);
+    assert.equal(subject.workflow.recoveryPending, false);
+});
+
+test("the review step explains the confirmation to translators and screen readers", () => {
+    const html = readFileSync(new URL("../account-deletion.html", import.meta.url), "utf8");
+    assert.match(html, /<strong translate="no">DELETE<\/strong>/);
+    assert.match(html, /id="delete-hint"/);
+    assert.equal(html.match(/aria-describedby="delete-hint"/g).length, 2);
+    assert.match(html, /id="status"[^>]*tabindex="-1"/);
+    assert.match(html, /within 3 minutes of signing in/);
 });
 
 test("the confirmation word ignores letter case, width and surrounding spaces only", () => {

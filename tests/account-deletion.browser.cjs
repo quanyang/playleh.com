@@ -9,16 +9,17 @@ const fake = `
 const user = {uid:"qa-owner",providerData:[{providerId:"google.com",uid:"g1"}],
     get metadata() { return {creationTime:"Thu, 01 Jan 2026 12:00:00 GMT",lastSignInTime:window.recent?"Thu, 01 Jan 2026 12:20:00 GMT":"Thu, 24 Dec 2026 12:00:00 GMT"}; }};
 const replacement = {uid:"qa-new",providerData:[{providerId:"google.com",uid:"g1"}]};
-export function initializeAuth(){return {currentUser:null,authStateReady:()=>window.stall?new Promise(()=>{}):Promise.resolve(), onAuthStateChanged(f) {this.listener=f;}}}
+export function initializeAuth(){return {currentUser:null,authStateReady:()=>window.stall?new Promise(()=>{}):Promise.resolve(), onIdTokenChanged(f) {this.listener=f;}}}
 export class GoogleAuthProvider{setCustomParameters(){}}
 export class OAuthProvider{static credentialFromResult(){return {accessToken:"test-apple"}}}
 export const inMemoryPersistence={}, browserPopupRedirectResolver={};
 export async function signInWithPopup(auth){
 if (window.failSignIn) throw {code:window.failSignIn};
 if (window.hidePopup) await new Promise(resolve => window.showPopup = resolve);
+if (window.failAfterPopup) throw {code:window.failAfterPopup};
 if (window.replaced) {replacement.providerData[0].uid=window.replaced;auth.currentUser=replacement;return {user:replacement}}
 if (window.late) {
-    window.finish=()=>{const late=window.lateOther?replacement:user;auth.currentUser=late;auth.listener(late)};
+    window.finish=()=>{const late=window.lateOther?replacement:window.lateSame?Object.create(user):user;auth.currentUser=late;auth.listener(late)};
     throw {code:"auth/popup-closed-by-user"};
 }
 auth.currentUser=user;return {user}}
@@ -27,11 +28,13 @@ export async function getIdToken(user,force){return force?"delete-test":"read-te
 export async function getIdTokenResult(user,force){
     if (window.hold) await new Promise(resolve => window.releaseToken = resolve);
     if (!force) throw new Error("expected forced refresh");
+    if (window.failToken) throw {code:"auth/network-request-failed"};
     return {token:"delete-test",claims:{iat:1000,auth_time:window.stale?500:999}}
 }
 export async function revokeAccessToken(){window.events.push("revoke")}
 export async function deleteUser(){
     window.events.push("remove");
+    window.warnedWhileRemoving = window.wouldWarn();
     if(window.failDelete) throw new Error("removal uncertain");
 }
 export async function signOut(auth){auth.currentUser=null;window.signedOut=(window.signedOut||0)+1}
@@ -93,7 +96,10 @@ export async function signOut(auth){auth.currentUser=null;window.signedOut=(wind
             "Access-Control-Allow-Methods": "DELETE, GET",
             "Cache-Control": "no-store",
         };
-        await p.addInitScript(() => (window.events = []));
+        await p.addInitScript(() => {
+            window.events = [];
+            window.wouldWarn = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+        });
         await p.route("**/*", async (route) => {
             const req = route.request(),
                 u = new URL(req.url());
@@ -193,6 +199,14 @@ export async function signOut(auth){auth.currentUser=null;window.signedOut=(wind
         assert.equal(await p.locator("#acknowledge-consequences").isChecked(), false);
         assert(await get.isEnabled());
         assert.deepEqual(calls.splice(0), [["GET", "/v1/account/membership"]]);
+        // The same account can also arrive late as a different user object.
+        await p.evaluate(() => { window.lateOther = false; });
+        await get.click();
+        await p.getByText(/Google Play last reported/).waitFor();
+        await p.evaluate(() => { window.lateSame = true; window.finish(); });
+        await p.getByText(/sign-in on this page changed/).waitFor();
+        assert(await p.locator("#confirmation-panel").isHidden());
+        calls.length = 0;
         for (const [code, text] of [
             ["auth/network-request-failed", /reload this page and try again/],
             ["auth/internal-error", /content blocker/],
@@ -209,7 +223,21 @@ export async function signOut(auth){auth.currentUser=null;window.signedOut=(wind
         console.log("closed, blocked and failed sign-in windows allow another attempt");
         await p.clock.install();
         await p.reload();
-        await p.evaluate(() => window.hidePopup = true);
+        await p.clock.runFor(20_000);
+        assert(await p.locator("#status").isHidden());
+        await get.click();
+        await p.getByText(/Google Play last reported/).waitFor();
+        await p.clock.runFor(20_000);
+        assert.match(await p.locator("#status").innerText(), /Sign-in verified/);
+        await p.reload();
+        await p.evaluate(() => { window.hidePopup = true; window.failAfterPopup = "auth/user-cancelled"; });
+        await get.focus();
+        await p.keyboard.press("Enter");
+        await p.waitForFunction(() => !!window.showPopup);
+        await p.evaluate(() => window.showPopup());
+        await p.getByText(/Sign-in was canceled/).waitFor();
+        assert.equal(await p.evaluate(() => document.activeElement.id), "google-sign-in");
+        await p.evaluate(() => { window.failAfterPopup = null; });
         await get.click();
         await p.clock.runFor(15_000);
         await p.getByText(/window that opened/).waitFor();
@@ -243,6 +271,7 @@ export async function signOut(auth){auth.currentUser=null;window.signedOut=(wind
         await p.evaluate(() => { window.stale = false; window.recent = true; });
         await get.click();
         await p.getByText(/less than an hour old/).waitFor();
+        assert(await p.locator("#selected-account").isHidden());
         await p.getByText(/Google Play last reported/).waitFor();
         await p.locator("#acknowledge-consequences").check();
         await p.locator("#delete-phrase").fill("delete");
@@ -330,6 +359,9 @@ export async function signOut(auth){auth.currentUser=null;window.signedOut=(wind
             ["DELETE", "/v1/account"],
         ]);
         assert.deepEqual(await p.evaluate(() => events), ["remove"]);
+        assert.deepEqual(await p.evaluate(() => [window.warnedWhileRemoving, window.wouldWarn()]), [true, false]);
+        assert(await p.locator("#apple-follow-up").isHidden());
+        assert(await p.locator("#newer-account").isHidden());
         console.log("Google two stores, explicit confirmation, fresh bearer, cleanup, layouts passed");
         mode = "fail";
         await p.reload();
@@ -353,7 +385,7 @@ export async function signOut(auth){auth.currentUser=null;window.signedOut=(wind
         await p.reload();
         await p.evaluate(() => (window.isNew = true));
         await get.click();
-        await p.getByText(/No existing MahjongLeh/).waitFor();
+        await p.getByText(/No MahjongLeh account is linked.*already deleted your account here/).waitFor();
         assert.deepEqual(calls, []);
         assert.deepEqual(await p.evaluate(() => events), ["remove"]);
         console.log("unlinked provider skipped both endpoints");
@@ -387,6 +419,45 @@ export async function signOut(auth){auth.currentUser=null;window.signedOut=(wind
         await get.click();
         await p.locator("#completion-panel").waitFor();
         assert.match(await p.locator("#status").innerText(), /^Account deletion completed\.$/);
+        for (const newer of [false, true]) {
+            await p.reload();
+            await get.click();
+            await p.getByText(/Google Play last reported/).waitFor();
+            await p.evaluate(() => window.failDelete = true);
+            await confirm();
+            await p.getByText(/Sign in again with the same account and retry/).waitFor();
+            await p.evaluate(() => { window.failSignIn = "auth/network-request-failed"; });
+            await get.click();
+            await p.getByText(/try again here. Reload this page only if/).waitFor();
+            // Removing the replacement still fails, so the page must say it remains.
+            await p.evaluate(value => { window.failSignIn = null; window.replaced = "g1"; window.failDelete = value; }, newer);
+            await get.click();
+            await p.locator("#completion-panel").waitFor();
+            assert.equal(await p.locator("#newer-account").isVisible(), newer);
+        }
+        calls.length = 0;
+        for (const [status, text, again] of [
+            [403, /Error code: workflow\/backend-rejected-403\.$/, false],
+            [500, /Error code: workflow\/backend-rejected-500\. To retry, tick the box and type DELETE again\.$/, true],
+        ]) {
+            await p.reload();
+            await get.click();
+            await p.getByText(/Google Play last reported/).waitFor();
+            code = status;
+            await confirm();
+            await p.getByText(text).waitFor();
+            assert.equal(/tick the box/.test(await p.locator("#status").innerText()), again);
+            assert.equal(await p.locator("#acknowledge-consequences").isChecked(), false);
+            assert.equal(await p.evaluate(() => window.wouldWarn()), false);
+        }
+        code = 204;
+        await p.reload();
+        await get.click();
+        await p.getByText(/Google Play last reported/).waitFor();
+        await p.evaluate(() => window.failToken = true);
+        await confirm();
+        await p.getByText(/^We could not reach the sign-in service\. Check your connection\. To retry/).waitFor();
+        console.log("failed requests say how to retry and carry a support code");
         calls.length = 0;
         console.log("a lost removal reply is confirmed by the replaced identity");
         await p.reload();

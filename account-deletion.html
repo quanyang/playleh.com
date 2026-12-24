@@ -66,7 +66,8 @@
                             <div class="deletion-card-body">
                                 <h2 id="confirmation-title" tabindex="-1">Review permanent deletion</h2>
                                 <p id="verified-provider" class="verified"></p>
-                                <p>Only the account you just selected will be deleted. An interrupted sign-in may have created an empty account. If you’re unsure, stop and check which account you used in MahjongLeh.</p>
+                                <p id="recent-account" class="account-warning" hidden>This account is less than an hour old. If you only just started playing, that is expected. If you have played for longer, this is not your main account. Choose “Use a different account” below.</p>
+                                <p id="selected-account">Only the account you just selected will be deleted. An interrupted sign-in may have created an empty account. If you’re unsure, stop and check which account you used in MahjongLeh.</p>
                                 <p>Confirm within 3 minutes of signing in, or you’ll need to sign in again. If this page closes before it says “Deletion completed”, come back and sign in with the same account to finish.</p>
                                 <div id="membership" role="status" aria-live="polite" aria-atomic="true" hidden></div>
                                 <ul class="consequences">
@@ -110,8 +111,12 @@
                                     data-deletion request was submitted.
                                 </p>
                                 <p>
-                                    A guest account on your device is separate. To delete it, use Options in the app.
+                                    If you also played as a guest, that account is separate. Delete it in Options in the app.
                                     If you signed in with Google, you can also remove MahjongLeh from the connected apps in your Google Account.
+                                </p>
+                                <p id="newer-account" hidden>
+                                    A newer account now exists for this sign-in. An interrupted sign-in may have created it.
+                                    To delete it too, reload this page and sign in again.
                                 </p>
                                 <p id="apple-follow-up" hidden>
                                     Check &ldquo;Sign in with Apple&rdquo; in your Apple Account settings. If MahjongLeh is still
