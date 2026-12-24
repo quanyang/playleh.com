@@ -23,9 +23,9 @@ test("both billing stores, renewal and grace are distinguished from access", () 
 
 test("unobserved and pending results never imply cancellation", () => {
     const unobserved = { ...both, confirmed: false, stores: [] };
-    // The server sends an empty list only when it has no Supporter record for the account.
+    // Say what our records show without claiming that there is no subscription.
     const none = describeMembership(unobserved);
-    assert.match(none, /^We have no record of a Supporter subscription on this account\. If you think you subscribed, check your store\.$/);
+    assert.match(none, /^Our records don’t show a Supporter subscription on this account, but they may be incomplete\..*check your store for ongoing billing\.$/);
     assert.equal(describeMembership({ ...unobserved, confirmed: true }), membershipUnavailable);
     const pending = { store: "PLAY_STORE", kind: "RESTORE" };
     assert.match(describeMembership({ ...unobserved, pending }), /MahjongLeh recorded an unfinished restore attempt for Google Play/);

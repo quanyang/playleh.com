@@ -571,7 +571,8 @@ function messageForError(error) {
             }
             if (error.status === 429 || error.status === 503) {
                 const reason = error.status === 429 ? "Too many attempts." : "Some deletion steps may already be complete.";
-                return reason + (workflow.retrySecondsRemaining ? " You can press the delete button again when the countdown ends." : "");
+                return reason + (workflow.retrySecondsRemaining ? " You can press the delete button again when the countdown ends."
+                    : workflow.hasVerifiedSession ? "" : " Sign in again to continue.");
             }
             return "Some steps may already be complete. If this keeps happening, contact support." + supportReference(error);
         }

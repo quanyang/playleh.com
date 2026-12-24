@@ -527,6 +527,24 @@ export async function signOut(auth){auth.currentUser=null;window.signedOut=(wind
         assert.equal(await p.locator("#delete-phrase").inputValue(), "DELETE");
         assert.equal((await button.textContent()).trim(), "Permanently delete account");
         console.log("429 countdown preserved consent and did not issue extra requests");
+        // Without consent the button stays disabled, so the page must not offer it.
+        await p.reload();
+        await p.evaluate(() => {
+            const now = performance.now.bind(performance);
+            window.elapsed = 0;
+            performance.now = () => now() + window.elapsed;
+        });
+        await get.click();
+        await p.getByText(/Google Play last reported/).waitFor();
+        await confirm();
+        await p.getByText(/Too many attempts/).waitFor();
+        await p.getByText(/Google Play last reported/).waitFor();
+        await p.locator("#acknowledge-consequences").uncheck();
+        await p.evaluate(() => window.elapsed = 61000);
+        await p.waitForFunction(() => !document.querySelector("#delete-account").textContent.includes("Retry"));
+        assert(await button.isDisabled());
+        assert.match(await p.locator("#status").innerText(), /Too many attempts/);
+        calls.length = 0;
         code = 204;
         const first = deferRead();
         await p.reload();
