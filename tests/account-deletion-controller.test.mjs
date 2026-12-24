@@ -478,7 +478,12 @@ test("the dedicated web registration and script-free guest instructions stay ava
     const page = readFileSync(new URL("../account-deletion.html", import.meta.url), "utf8");
     assert.match(bootstrap, /projectId: "mahjongleh-433ce"/);
     assert.match(bootstrap, /appId: "1:822092511461:web:809906a12d0877cceabc0c"/);
-    assert.match(page, /cannot verify ownership or delete an account by email/);
+    // Email deletion is only for accounts that continued with Apple or Google.
+    const privacy = readFileSync(new URL("../privacy-policy.html", import.meta.url), "utf8");
+    assert.match(page, /continued with an Apple or Google account and can’t delete it here/);
+    assert.match(page, /can’t find or delete a guest account by email/);
+    assert.match(privacy, /continued with an Apple or Google account and cannot use that page.*contact@playleh\.com/);
+    assert.match(privacy, /only for accounts that continued with Apple or Google.*cannot find or delete a guest account by email/);
     assert.doesNotMatch(page, /request by email|deletion%20request/i);
     assert.match(page, /mailto:contact@playleh.com/);
     assert.match(page, /main menu.*Options.*About &amp; privacy.*Delete account/);

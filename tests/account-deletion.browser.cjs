@@ -457,6 +457,8 @@ export async function signOut(auth){auth.currentUser=null;window.signedOut=(wind
         await p.evaluate(() => window.failToken = true);
         await confirm();
         await p.getByText(/^We could not reach the sign-in service\. Check your connection\. To retry/).waitFor();
+        // The page checks billing again. Let that finish before counting new requests.
+        await p.getByText(/Google Play last reported/).waitFor();
         console.log("failed requests say how to retry and carry a support code");
         calls.length = 0;
         console.log("a lost removal reply is confirmed by the replaced identity");
