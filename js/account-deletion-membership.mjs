@@ -46,7 +46,11 @@ export function describeMembership(data) {
         if (!hasOnly(op, ["store", "kind"]) || !stores.has(op.store)
             || !["PURCHASE", "RESTORE"].includes(op.kind)
             || (op.kind === "PURCHASE" && !seen.size)) return membershipUnavailable;
-        lines.push(`MahjongLeh recorded an unfinished ${op.kind === "PURCHASE" ? "purchase" : "restore"} attempt for ${stores.get(op.store)}. Check that store for the outcome.`);
+        const store = stores.get(op.store);
+        // A purchase that the stores' rows do not show may be paid and running, also with another store account.
+        lines.push(op.kind === "PURCHASE"
+            ? `MahjongLeh has ${op.store === "APP_STORE" ? "an" : "a"} ${store} purchase on record that this account does not show. You may have paid for it, and it may renew. Check your subscriptions in that store with every account you have used to pay.`
+            : `MahjongLeh recorded an unfinished restore attempt for ${store}. Check that store for the outcome.`);
     }
     // No rows means unobserved. It does not prove that there is no subscription.
     if (!lines.length) return noMembership;

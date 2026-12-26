@@ -31,7 +31,11 @@ test("unobserved and pending results never imply cancellation", () => {
     assert.match(describeMembership({ ...unobserved, pending }), /MahjongLeh recorded an unfinished restore attempt for Google Play/);
     const stores = [apple, play].map(row => ({ ...row, state: "ABSENT", renewal: "UNKNOWN" }));
     assert.equal(describeMembership({ ...unobserved, stores }), none);
-    assert.match(describeMembership({ ...unobserved, stores, pending: { ...pending, kind: "PURCHASE" } }), /MahjongLeh recorded an unfinished purchase attempt for Google Play/);
+    // The purchase may be paid and running, perhaps with another store account.
+    for (const [store, name] of [["APP_STORE", "an App Store"], ["PLAY_STORE", "a Google Play"]]) {
+        assert.ok(describeMembership({ ...unobserved, stores, pending: { store, kind: "PURCHASE" } }).endsWith(
+            `\nMahjongLeh has ${name} purchase on record that this account does not show. You may have paid for it, and it may renew. Check your subscriptions in that store with every account you have used to pay.`));
+    }
 });
 
 test("invalid, incomplete or contradictory observations use the generic warning", () => {
