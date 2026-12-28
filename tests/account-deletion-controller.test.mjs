@@ -484,8 +484,21 @@ test("the dedicated web registration and script-free guest instructions stay ava
     assert.match(page, /can’t find or delete a guest account by email/);
     assert.match(privacy, /continued with an Apple or Google account in MahjongLeh and cannot use that page.*contact@playleh\.com/);
     assert.match(privacy, /only for accounts that continued with Apple or Google.*cannot find or delete a guest account by email/);
-    // Google removes only data recorded under the account ID. Do not promise more.
-    assert.match(privacy, /ask Google to delete the Analytics data recorded under that ID\. This does not cover data recorded without an account, data recorded by older app versions or data sent after that request/);
+    // The request targets the coded account ID, never the fallback device ID.
+    const analytics = privacy.split('id="analytics">')[1].split("<h3")[0].replace(/\s+/g, " ");
+    assert.match(analytics, /When Analytics is enabled and you have a guest or linked account.*one-way coded form of your account ID/);
+    assert.match(analytics, /Without an account, the app uses a player ID for that device/);
+    assert.match(analytics, /ask Google to delete Analytics data recorded under the coded account ID/);
+    assert.match(analytics, /does not cover data recorded without an account, data from older app versions that used a different ID, or data sent after the request/);
+    assert.match(analytics, /may also record Supporter purchases, including the plan, price and currency/);
+    const terms = readFileSync(new URL("../terms-of-service.html", import.meta.url), "utf8").replace(/\s+/g, " ");
+    assert.match(terms, /id="updated-at">Updated at 01-12-2026</);
+    assert.match(terms, /renews automatically.*until you cancel/);
+    assert.match(terms, /Deleting your account does not cancel billing/);
+    assert.match(terms, /does not automatically refund a payment/);
+    for (const url of ["https://apps.apple.com/account/subscriptions", "https://play.google.com/store/account/subscriptions?package=com.playleh.mahjongleh"]) {
+        for (const text of [page, terms]) assert(text.includes('href="' + url + '"'), url);
+    }
     // The page and the policy must list the same deleted data and say that Supporter is lost.
     for (const text of [page, privacy].map(value => value.replace(/\s+/g, " "))) {
         for (const item of ["display name", "ranked scores", "hand records", "leaderboard entries", "online achievement records", "support reports"]) {

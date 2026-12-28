@@ -51,13 +51,41 @@ strong {
   font-weight: 700;
 }
 
+/* Keep account and policy pages readable without changing the home or rules pages. */
+.legal-copy {
+  overflow-wrap: anywhere;
+}
+
+.legal-copy p,
 .account-deletion-notice {
   color: #434343;
 }
 
+.legal-copy a,
 .account-deletion-notice a {
   color: #095889;
   text-decoration: underline;
+}
+
+#about.legal-copy h2,
+#about.legal-copy h3 {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  line-height: 1.4;
+  margin-top: 1.25em;
+}
+
+#about.legal-copy h2 { font-size: 1.5rem; }
+#about.legal-copy h3 { font-size: 1.15rem; }
+
+.account-page footer .list-unstyled a {
+  display: inline-block;
+  line-height: 2;
+}
+
+.account-page .social-icon a:not(:hover) {
+  color: #aaa;
 }
 
 #updated-at {
