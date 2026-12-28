@@ -484,9 +484,20 @@ test("the dedicated web registration and script-free guest instructions stay ava
     assert.match(page, /can’t find or delete a guest account by email/);
     assert.match(privacy, /continued with an Apple or Google account in MahjongLeh and cannot use that page.*contact@playleh\.com/);
     assert.match(privacy, /only for accounts that continued with Apple or Google.*cannot find or delete a guest account by email/);
+    // Signing in can trigger cleanup of a newly created empty account before confirmation.
+    assert.doesNotMatch(page, /Nothing is deleted until/i);
+    assert.match(page, /We won’t delete an existing MahjongLeh account until you review and confirm/);
+    for (const text of [page, privacy]) {
+        assert.match(text, /empty (?:MahjongLeh )?account\. .*remove that new account automatically/);
+        assert.match(text, /used Apple for that new account, we’ll also try to disconnect MahjongLeh/);
+        assert.match(text, /Signing in here (?:won’t|does not) link or delete (?:your|a) guest account/);
+    }
+    assert.match(privacy, /If you see the option in the app, you can link your guest account/);
     // The request targets the coded account ID, never the fallback device ID.
     const analytics = privacy.split('id="analytics">')[1].split("<h3")[0].replace(/\s+/g, " ");
-    assert.match(analytics, /When Analytics is enabled and you have a guest or linked account.*one-way coded form of your account ID/);
+    assert.match(analytics, /When Analytics is enabled, the ID .*depends on your app version/);
+    assert.match(analytics, /Older versions use a player ID for that device, even if you have an account/);
+    assert.match(analytics, /versions that support account-based Analytics.*one-way coded form of your account ID if you have a guest or linked account/);
     assert.match(analytics, /Without an account, the app uses a player ID for that device/);
     assert.match(analytics, /ask Google to delete Analytics data recorded under the coded account ID/);
     assert.match(analytics, /does not cover data recorded without an account, data from older app versions that used a different ID, or data sent after the request/);

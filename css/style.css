@@ -52,6 +52,14 @@ strong {
 }
 
 /* Keep account and policy pages readable without changing the home or rules pages. */
+.feature-availability p {
+  padding-top: 14px;
+  padding-bottom: 14px;
+  margin-bottom: 0;
+  color: #ffffff;
+  font-size: 1rem;
+}
+
 .legal-copy {
   overflow-wrap: anywhere;
 }
