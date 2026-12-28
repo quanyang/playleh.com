@@ -492,7 +492,7 @@ test("the dedicated web registration and script-free guest instructions stay ava
     assert.match(analytics, /does not cover data recorded without an account, data from older app versions that used a different ID, or data sent after the request/);
     assert.match(analytics, /may also record Supporter purchases, including the plan, price and currency/);
     const terms = readFileSync(new URL("../terms-of-service.html", import.meta.url), "utf8").replace(/\s+/g, " ");
-    assert.match(terms, /id="updated-at">Updated at 01-12-2026</);
+    assert.match(terms, /id="updated-at">Terms version 2\.1</);
     assert.match(terms, /renews automatically.*until you cancel/);
     assert.match(terms, /Deleting your account does not cancel billing/);
     assert.match(terms, /does not automatically refund a payment/);
@@ -655,8 +655,11 @@ for (const file of ["index.html", "privacy-policy.html", "terms-of-service.html"
             assert.match(html, /id="deletion"/);
         }
         if (file === "terms-of-service.html") {
-            assert.match(html, /18 December 2026.*deleting linked accounts/);
-            assert.match(html, /<p id="updated-at">Updated at 01-12-2026<\/p>/);
+            assert.match(html, /deleting linked accounts.*Supporter renewals, cancellation and refunds/);
+            const version = readFileSync(new URL("../terms-of-service-version.txt", import.meta.url), "utf8").trim();
+            assert.equal(version, "2.1");
+            assert(html.includes(`id="about" data-terms-version="${version}"`));
+            assert(html.includes(`<p id="updated-at">Terms version ${version}</p>`));
         }
     });
 }
