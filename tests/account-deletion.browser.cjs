@@ -107,7 +107,7 @@ export async function signOut(auth){auth.currentUser=null;window.signedOut=(wind
                 return route.abort();
             if (
                 u.origin === origin &&
-                /^\/(?:account-deletion.html|favicon.ico|(?:js|css|webfonts|fonts)\/[\w.-]+)$/.test(
+                /^\/(?:account-deletion.html|favicon.ico|images\/sign_in_(?:google|apple)\.png|(?:js|css|webfonts|fonts)\/[\w.-]+)$/.test(
                     u.pathname,
                 )
             ) {
@@ -313,8 +313,15 @@ export async function signOut(auth){auth.currentUser=null;window.signedOut=(wind
         await p.reload();
         await get.waitFor();
         assert.deepEqual(calls, []);
-        for (const width of [320, 390, 768, 1366]) {
+        const marks = p.locator(".provider-actions img");
+        assert.equal(await marks.count(), 2);
+        await marks.evaluateAll(images => Promise.all(images.map(image => image.decode())));
+        for (const width of [320, 390, 601, 768, 1366]) {
             await p.setViewportSize({ width, height: 900 });
+            const [google, apple] = await p.locator(".provider-actions button").evaluateAll(
+                buttons => buttons.map(button => button.getBoundingClientRect().width),
+            );
+            assert(google > 0 && Math.abs(google - apple) < 1, `Provider widths at ${width}: ${google}, ${apple}`);
             if (output && (width === 390 || width === 1366))
                 await p.screenshot({ path: path.join(output, "linked" + width + ".png"), fullPage: true });
             assert.deepEqual(

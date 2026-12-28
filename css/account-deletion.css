@@ -160,7 +160,7 @@ button.dl-button,
     letter-spacing: 1px;
     text-transform: uppercase;
     text-decoration: none;
-    transition: all 0.3s ease-in-out;
+    transition: background-color 0.3s ease-in-out, border-color 0.3s ease-in-out, color 0.3s ease-in-out;
     cursor: pointer;
 }
 
@@ -168,7 +168,7 @@ button.dl-button,
    unguarded rule left the tapped provider button showing white-on-gold (1.70:1) until the user
    tapped elsewhere. Dark ink on the gold reads 9.15:1. */
 @media (hover: hover) {
-    .dl-button:hover:not(:disabled),
+    .destructive-actions .dl-button:hover:not(:disabled),
     a.dl-button:hover {
         background: #f1c11a;
         background: var(--dl-accent);
@@ -185,8 +185,8 @@ button.dl-button,
 }
 
 .dl-button-dark {
-    background: #111112;
-    border-color: #111112;
+    background: #000000;
+    border-color: #000000;
     color: #ffffff;
 }
 
@@ -202,7 +202,7 @@ button.dl-button,
 }
 
 @media (hover: hover) {
-    .dl-button-danger:hover:not(:disabled) {
+    .destructive-actions .dl-button-danger:hover:not(:disabled) {
         background: #8a0000;
         background: var(--dl-danger-dark);
         border-color: #8a0000;
@@ -220,7 +220,7 @@ button.dl-button,
 }
 
 @media (hover: hover) {
-    .dl-button-link:hover:not(:disabled) {
+    .destructive-actions .dl-button-link:hover:not(:disabled) {
         background: transparent;
         color: #b80000;
         color: var(--dl-danger);
@@ -228,7 +228,46 @@ button.dl-button,
 }
 
 .provider-actions {
+    display: flex;
+    flex-wrap: wrap;
     margin: 18px 0 6px;
+}
+
+.provider-actions .dl-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 2px 12px;
+    font-family: system-ui, sans-serif;
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+@media (min-width: 601px) {
+    .provider-actions .dl-button {
+        width: 18rem;
+        max-width: 100%;
+    }
+}
+
+.provider-actions img {
+    flex: none;
+    object-fit: contain;
+    margin-right: 12px;
+}
+
+/* The app's Apple artwork has a black margin around the white mark. */
+.provider-actions .dl-button-dark img {
+    object-fit: cover;
+    margin-right: 8px;
+}
+
+@media (hover: hover) {
+    .provider-actions .dl-button:hover:not(:disabled) {
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
 }
 
 /* Scoped under .deletion-card so `.deletion-card p` (0,1,1) cannot outrank these. */
