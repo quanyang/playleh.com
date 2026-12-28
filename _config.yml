@@ -11,3 +11,4 @@ exclude:
   - CNAME
   - AGENTS.md
   - AGENTS.MD
+  - tests

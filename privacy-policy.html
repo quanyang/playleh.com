@@ -32,34 +32,17 @@ http://www.templatemo.com/tm-490-comila
     <link rel="stylesheet" href="css/style.css">
     <link href='https://fonts.googleapis.com/css?family=Rajdhani:400,500,700' rel='stylesheet' type='text/css'>
 </head>
-<body>
-    <!-- preloader section -->
-    <section class="preloader">
-        <div class="sk-circle">
-            <div class="sk-circle1 sk-child"></div>
-            <div class="sk-circle2 sk-child"></div>
-            <div class="sk-circle3 sk-child"></div>
-            <div class="sk-circle4 sk-child"></div>
-            <div class="sk-circle5 sk-child"></div>
-            <div class="sk-circle6 sk-child"></div>
-            <div class="sk-circle7 sk-child"></div>
-            <div class="sk-circle8 sk-child"></div>
-            <div class="sk-circle9 sk-child"></div>
-            <div class="sk-circle10 sk-child"></div>
-            <div class="sk-circle11 sk-child"></div>
-            <div class="sk-circle12 sk-child"></div>
-        </div>
-    </section>
+<body class="account-page">
     <!-- about section -->
-    <section id="about">
+    <main id="about" class="legal-copy" tabindex="-1">
         <div class="container">
             <div class="row">
                 <div class="col-md-12 col-sm-12">
                     <div class="about-thumb">
                         <div class="section-title">
                             <h1>Privacy Policy</h1>
-                            <p id="leaderboard-update-notice"><strong>Update notice — 1 December 2026.</strong> We have updated this policy and our <a href="terms-of-service.html">Terms &amp; Conditions</a> to explain guest accounts, verified Singleplayer and Multiplayer leaderboards, public best-hand details and account deletion. You will be asked to accept the current Terms before taking part.</p>
-                            <p>The scope of this Policy is limited to information and data collected or received through the MahjongLeh application only.</p>
+                            <p><strong>Updated <time datetime="2026-12-28">28 December 2026</time>.</strong> We’ve explained how to <a href="#deletion">delete a linked account</a>, what we keep for <a href="#supporter">Supporter billing</a> and which <a href="#analytics">Google Analytics data</a> a deletion request covers. See also our <a href="terms-of-service.html">Terms &amp; Conditions</a>.</p>
+                            <p>This policy covers MahjongLeh and our account deletion page.</p>
                             <p>
                                 If you choose to use the application, then you agree to
                                 the collection and use of information in relation to this
@@ -67,21 +50,17 @@ http://www.templatemo.com/tm-490-comila
                                 used for providing and improving the Service. I will not use or share your information with
                                 anyone except as described in this Privacy Policy.
                             </p>
-                            <p>
-                                <h3>Information Collection and Use</h3>
-                            </p>
-                            <p>
-                                <h4>Personal Information</h4>
-                            </p>
+                            <h2>Information Collection and Use</h2>
+                            <h3>Personal Information</h3>
                             <p>
                                 You do not need to give us your name, email address or phone number to play. Ranked Singleplayer hands are uploaded to our servers, as described below. Other Singleplayer hands stay on your device unless you send a support report. If you send a support report, it is linked to your account ID with our server, which is anonymous unless you sign in, and stored with any details you type. See <a href="#support-reports">Support Reports</a> below.
                             </p>
-                            <h4>Ranked Leaderboards and Your Guest Account</h4>
+                            <h3>Ranked Leaderboards and Your Account</h3>
                             <p>
-                                When ranked play is enabled and you have accepted the current Terms of Service, starting a ranked Singleplayer game or opening online play (Quick Match or private rooms) creates or reuses an anonymous guest account for you with Google Firebase Authentication. The account is a random identifier. It does not contain your name, email address or phone number.
+                                When ranked play is enabled and you have accepted the current Terms of Service, ranked Singleplayer and online play (Quick Match or private rooms) use your MahjongLeh account. If you haven’t signed in, the app creates or reuses a guest account with Google Firebase Authentication. Its random identifier contains no name, email address or phone number. If you see the option in the app, you can link your guest account to Apple or Google. See <a href="#supporter">MahjongLeh Supporter</a>.
                             </p>
                             <p>
-                                For ranked Singleplayer and Multiplayer play, our servers store, linked to that guest account:
+                                For ranked Singleplayer and Multiplayer play, our servers keep the following information with your account:
                             </p>
                             <ul>
                                 <li>the hands you finish, including the tiles dealt, the moves played, the house rules and the result, so that we can check that each score is genuine;</li>
@@ -90,71 +69,114 @@ http://www.templatemo.com/tm-490-comila
                                 <li>a record of how many hands you recently uploaded, used to limit abuse.</li>
                             </ul>
                             <p>
-                                Singleplayer and Multiplayer each have public leaderboards for the best hands of a day, week and month. Other players can see your display name, your score, your position and the tiles and score breakdown of your best winning hand for a day, week or month. They are shown with a random public player identifier, never with your guest account identifier or device information. Display names that contain offensive words may be partly hidden with asterisks or omitted.
+                                Singleplayer and Multiplayer each have public leaderboards for the best hands of a day, week and month. Other players can see your display name, your score, your position, your nameplate if you are a Supporter who wears one, and the tiles and score breakdown of your best winning hand for a day, week or month. They are shown with a random public player identifier, never with your account identifier or device information. Display names that contain offensive words may be partly hidden with asterisks or omitted.
                             </p>
-                            <h4>Online Multiplayer</h4>
+                            <h3>Online Multiplayer</h3>
                             <p>
                                 When you play online (Quick Match or private rooms), the display name you choose and your in-game actions are sent to our game server and shown to the other players in your game.
                             </p>
                             <p>
-                                If you have a guest account, the application also sends a sign-in token for it to our game server, so that your online hands can be credited to your account on the Multiplayer leaderboards. Our game server then links that account to your device identifier, an anonymous identifier for this installation of the application and the seat you play in each game. We use this link to credit scores to the right player and to stop one player from taking over another player's seat. Other players’ apps receive your anonymous game/device identifier as part of the online game protocol. They do not receive your guest account or ranked installation identifiers. None of these identifiers is shown on public leaderboards.
+                                If you have a guest or linked account, the application also sends a sign-in token for it to our game server, so that your online hands can be credited to your account on the Multiplayer leaderboards. Our game server then links that account to your device identifier, an anonymous identifier for this installation of the application and the seat you play in each game. We use this link to credit scores to the right player and to stop one player from taking over another player's seat. Other players’ apps receive your anonymous game/device identifier as part of the online game protocol. They do not receive your account or ranked installation identifiers. None of these identifiers is shown on public leaderboards.
                             </p>
-                            <h4>Notifications</h4>
+                            <h3>Notifications</h3>
                             <p>
                                 If you allow turn-reminder notifications, our servers store a notification token for your device. Apple Push Notification service or Firebase Cloud Messaging provides this token, and our servers use it only to send you those notifications. You can turn these notifications off in the application or in your device settings.
                             </p>
                             <p id="leaderboard-alerts">
-                                Leaderboard alerts are off unless you turn them on, either when the application asks the first time you open the leaderboards or later under Options. If you turn them on, our servers store a notification token for your device, linked to your guest account, together with an anonymous identifier for this installation of the application and, on iPhone and iPad, your language setting. We use them only to tell you when another player moves ahead of you on a daily, weekly or monthly leaderboard while you are in its top 100. An alert tells you which leaderboard changed and how your position changed. It does not name the other player. To decide when to send an alert, our servers keep a record of your recent leaderboard positions and of the alerts we have sent you.
+                                Leaderboard alerts are off unless you turn them on, either when the application asks the first time you open the leaderboards or later under Options. If you turn them on, our servers store a notification token for your device, linked to your MahjongLeh account, together with an anonymous identifier for this installation of the application and, on iPhone and iPad, your language setting. We use them only to tell you when another player moves ahead of you on a daily, weekly or monthly leaderboard while you are in its top 100. An alert tells you which leaderboard changed and how your position changed. It does not name the other player. To decide when to send an alert, our servers keep a record of your recent leaderboard positions and of the alerts we have sent you.
                             </p>
                             <p>
                                 If you turn leaderboard alerts off in the application, we delete the token and stop sending alerts. We may keep a record that alerts were turned off for this installation, without the token itself, so that an older request cannot turn them back on. If you turn off notifications for the application in your device settings, the application turns leaderboard alerts off the next time you open it. Deleting your ranked account also deletes the token and the alert records linked to it.
                             </p>
-                            <h4>Deleting Your Ranked Account</h4>
+                            <h3 id="supporter">MahjongLeh Supporter</h3>
                             <p>
-                                You can delete your ranked guest account at any time in the application, under Options. Deleting it permanently removes the ranked scores, hand records, leaderboard entries and public display name linked to your account, and the guest account itself. It also stops any further scores from being credited to that account. The removal from public leaderboards starts straight away, and the rest finishes in the background, usually within minutes. Other players’ online hand records may remain without your account identifier or display name. Support reports follow the separate retention and deletion process described below. If you later play ranked or online again, the application creates a new, unrelated guest account. If you cannot use the application to delete your account, contact us at contact@playleh.com.
-                            </p>
-                            <h4>How Long We Keep Ranked Data</h4>
-                            <p>
-                                We keep your ranked data for as long as your guest account exists, so that past daily, weekly and monthly leaderboards stay accurate. When you delete your ranked account, we delete this data as described above. We may keep a record that the account was deleted, without any scores or display name, so that it cannot be credited again.
+                                MahjongLeh Supporter is an optional paid subscription. Account linking, subscriptions and individual benefits may not be available in your app. The sections below explain what data we use when you sign in, make a purchase or use a benefit.
                             </p>
                             <p>
-                                <h4>Service Providers</h4>
+                                <strong>Signing in.</strong> To subscribe, you sign in with Apple or Google through Google Firebase Authentication. This lets you use your subscription on your other devices. Apple or Google confirms who you are and may give Firebase your email address, name and profile picture. We use the sign-in to recognise your account. Firebase keeps these details with your account. Our game servers do not store them, and other players never see them. While you play online as a Supporter, our server regularly asks Firebase whether your sign-in is still valid.
                             </p>
                             <p>
-                                <h4>Analytics</h4>
+                                <strong>Payments.</strong> Apple or Google takes your payment. We never receive your card or bank details. To check what you have paid for and give you your benefits, our servers receive and store, linked to your account:
+                            </p>
+                            <ul>
+                                <li>your plan, the store you used, and when your subscription starts, renews and ends;</li>
+                                <li>whether it was cancelled or refunded, and purchases that are pending or were not completed;</li>
+                                <li>references to your store transactions;</li>
+                                <li>random identifiers that connect your account with your purchases, and a support reference that you can give us when you need help.</li>
+                            </ul>
+                            <p>
+                                We attach random or coded identifiers to a purchase, so that Apple or Google can tell us which account it belongs to. Until a purchase is confirmed, our server can also keep the store's proof of it.
                             </p>
                             <p>
-                                Information about your device, cookies and similar technologies may be collected by a Third-Party service (Google Analytics for Firebase). These may include location, usage frequency and unique device ID. The usage of this information by the Third-Party provider is not covered within this policy. Refer to the link below for more information:
+                                <strong>RevenueCat.</strong> When you buy or restore a subscription, we use RevenueCat, Inc. together with Apple and Google to check it. Our servers send RevenueCat a random customer identifier and the store's proof of your purchase. Apple and Google also tell RevenueCat about changes to your subscription, such as renewals and refunds. RevenueCat tells us the state of your subscription. We do not send it your name, email address or game history. RevenueCat keeps its purchase records when you delete your MahjongLeh account, and may process them outside Singapore. Refer to the link below for more information:
                             </p>
-                            <p><a href="https://firebase.google.com/policies/analytics">https://firebase.google.com/policies/analytics</a></p>
+                            <p><a href="https://www.revenuecat.com/privacy">https://www.revenuecat.com/privacy</a></p>
                             <p>
-                                <h4>Advertising</h4>
+                                <strong>Your choices.</strong> Our servers store the Supporter choices you save, such as your table design, nameplate, banker plaque and computer opponents. Other players can see your nameplate and banker plaque in the games you share, your nameplate on the leaderboards, and your table design in private games you host. These can show other players that you are a Supporter. They cannot see your payments. If you share ad-free play in a private game, our servers briefly record which game your account covers. The app also keeps a copy of your table design, nameplate and banker plaque and the remaining time of your benefits on your device, so that they work without a connection. It also keeps a short record of your latest purchase on the device, so that it can show whether your benefits have arrived.
                             </p>
+                            <p id="supporter-devices">
+                                <strong>Your devices.</strong> When the app checks your eligibility for ad-free play, it sends our server a code for the device you are using. The app makes the code from a random value stored on that device and your account. We use this code to limit how many devices can use your own ad-free benefit at once. This limit does not apply to other benefits or to ad-free play you share in a private game. The code is not your device's serial number or advertising ID, and we do not share it with other players or advertisers. Our server keeps a scrambled form of the code in memory only, at most until the end of the day after that device last requested ad-free play (Singapore time). We keep daily totals, such as how many accounts requested ad-free play from two devices. They help us see how often accounts are shared, and they do not identify you. On iPhone and iPad, the random value can stay on the device after you remove the app.
+                            </p>
+                            <p>
+                                We use this information to provide your benefits, solve payment problems, prevent fraud and abuse, and keep our accounting records. Our subscription records and your saved choices are stored in Singapore, in Google Cloud services (Firebase). We keep them after your subscription ends, so that you can return and we can answer questions about past payments. If you delete your account, we delete your saved choices and keep the purchase records described under <a href="#deletion">Deleting Your MahjongLeh Account</a>. Neither deleting your account nor removing the app cancels a subscription. See <a href="terms-of-service.html#supporter">how to cancel or request a refund</a>.
+                            </p>
+                            <h3 id="deletion">Deleting Your MahjongLeh Account</h3>
+                            <p class="account-deletion-notice">
+                                If you linked Apple or Google in MahjongLeh, sign in on the <a href="account-deletion.html">account deletion page</a> to delete your account without reinstalling the app. If you have continued with an Apple or Google account in MahjongLeh and cannot use that page or the app to delete it, contact us at contact@playleh.com. We will ask you to confirm that the account is yours. This email option is only for accounts that continued with Apple or Google. Guests must use the original guest session in the app, because we cannot find or delete a guest account by email.
+                            </p>
+                            <p class="account-deletion-notice">
+                                Firebase verifies your sign-in. If you choose a sign-in that isn’t linked to a MahjongLeh account, Firebase may create an empty account. The page tries to remove that new account automatically. If you used Apple for that new account, we’ll also try to disconnect MahjongLeh from your Apple Account. Signing in here does not link or delete a guest account.
+                            </p>
+                            <p class="account-deletion-notice">
+                                For an existing account, the page keeps your session in memory and sends a verification token to our server to check for Supporter coverage, renewals and unfinished purchase or restore attempts. You can still delete your account if this check fails. When you confirm deletion, the page sends a fresh token to our server. If you signed in with Apple, the page also tries to disconnect MahjongLeh from your Apple Account after our server accepts the request. Deleting your MahjongLeh account does not delete your Apple or Google account. The deletion page runs no advertising or Analytics.
+                            </p>
+                            <p class="account-deletion-notice">
+                                Deleting your account does not cancel store billing. A new account will not automatically inherit any purchases. We retain records of purchase attempts, including pending and cancelled attempts. We also keep any subscription changes, store transaction references and links to the original account for accounting, audits, fraud prevention, ownership checks and purchase recovery. These records include your support reference and the random identifiers that connect your account with your purchases. We also keep a record that the account was deleted. RevenueCat, Apple and Google keep their own records of your purchases.
+                            </p>
+                            <p class="account-deletion-notice">
+                                To delete a ranked guest account on the device where you played, go to the MahjongLeh main menu, open <strong>Options</strong>, select <strong>About &amp; privacy</strong> and choose <strong>Delete account</strong>. Delete a guest account before uninstalling the app. If you lose access to that session, we may be unable to identify the account.
+                            </p>
+                            <p class="account-deletion-notice">
+                                Deleting a guest or linked account permanently removes the ranked scores, hand records, leaderboard entries, online achievement records, public display name and support reports linked to your account, and the account itself. If you have a Supporter subscription, you lose Supporter on that account, even if you have paid time left. Deletion also stops any further scores from being credited to that account. The removal from public leaderboards starts straight away, and the rest finishes in the background, usually within minutes. Other players’ online hand records may remain without your account identifier or display name. A regular cleanup removes the support reports you sent. Copies that our support staff keep, and a report that another player sent about a game you played, follow the 30-day periods described under <a href="#support-reports">Support Reports</a>. If you later play ranked or online again, the application creates a new, unrelated guest account.
+                            </p>
+                            <h3>How Long We Keep Ranked Data</h3>
+                            <p>
+                                We keep your ranked data for as long as your guest or linked account exists, so that past daily, weekly and monthly leaderboards stay accurate. When you delete your ranked account, we delete this data as described above. We may keep a record that the account was deleted, without any scores or display name, so that it cannot be credited again.
+                            </p>
+                            <h3 id="analytics">Google Analytics for Firebase</h3>
+                            <p>
+                                When Analytics is enabled, Google Analytics for Firebase collects information about how you use the app, such as how often you play, along with device identifiers and approximate location. This helps us understand how people use MahjongLeh.
+                            </p>
+                            <p>
+                                When Analytics is enabled, the ID the app sends to Google depends on your app version. Older versions use a player ID for that device, even if you have an account. In versions that support account-based Analytics, the app sends a one-way coded form of your account ID if you have a guest or linked account. This lets Google Analytics recognise the same account across devices. Without an account, the app uses a player ID for that device.
+                            </p>
+                            <p>
+                                When you delete your account, we ask Google to delete Analytics data recorded under the coded account ID. This request does not cover data recorded without an account, data from older app versions that used a different ID, or data sent after the request, for example by a device that was offline or still signed in.
+                            </p>
+                            <p>
+                                When Analytics is enabled, Google Analytics may also record Supporter purchases, including the plan, price and currency. On Android this may include renewals, cancellations and refunds from Google Play. We keep separate payment records to provide your <a href="#supporter">Supporter benefits</a> even when Analytics is off.
+                            </p>
+                            <p>Learn more about <a href="https://firebase.google.com/policies/analytics">Google’s use of Analytics data</a>.</p>
+                            <h3>Advertising</h3>
                             <p>
                                 Ads are displayed in the game, via a Third-Party service (Admob, Google). Information about your mobile device or usage may be collected. These may include location and usage frequency, unique device ID, advertising ID as well as ad interaction information. The usage of this information by the Third-Party provider is not covered within this policy. Refer to the link below for more information:
                             </p>
                             <p><a href="https://policies.google.com/technologies/partner-sites">https://policies.google.com/technologies/partner-sites</a></p>
-                            <p>
-                                <h4>Crash and Diagnostic Data</h4>
-                            </p>
+                            <h3>Crash and Diagnostic Data</h3>
                             <p>
                                 To keep the application stable and fix problems, crash reports and diagnostic information (such as device model, operating system version, and application version) may be collected by a Third-Party service (Google Firebase Crashlytics). The usage of this information by the Third-Party provider is not covered within this policy. Refer to the link below for more information:
                             </p>
                             <p><a href="https://firebase.google.com/support/privacy">https://firebase.google.com/support/privacy</a></p>
+                            <h3>Accounts and App Integrity</h3>
                             <p>
-                                <h4>Accounts and App Integrity</h4>
-                            </p>
-                            <p>
-                                Guest accounts are provided by Google Firebase Authentication. To protect the leaderboards from modified applications, the application may also use Firebase App Check, which relies on Apple App Attest or Google Play Integrity to confirm that requests come from a genuine copy of the application. The usage of this information by the Third-Party provider is not covered within this policy. Refer to the link below for more information:
+                                Guest accounts and sign-in with Apple or Google are provided by Google Firebase Authentication. To protect the leaderboards from modified applications, the application may also use Firebase App Check, which relies on Apple App Attest or Google Play Integrity to confirm that requests come from a genuine copy of the application. The usage of this information by the Third-Party provider is not covered within this policy. Refer to the link below for more information:
                             </p>
                             <p><a href="https://firebase.google.com/support/privacy">https://firebase.google.com/support/privacy</a></p>
-                            <p>
-                                <h4 id="support-reports">Support Reports</h4>
-                            </p>
+                            <h3 id="support-reports">Support Reports</h3>
                             <p>
                                 In a game's Summary, <strong>Help with this hand</strong> lets you send us a report about a hand. Nothing is sent until you tap <strong>Send report</strong>. A report contains:
                             </p>
-                            <ul style="color: #828282; letter-spacing: 0.8px; line-height: 28px;">
+                            <ul style="letter-spacing: 0.8px; line-height: 28px;">
                                 <li>the category you choose and any details you type (up to 300 characters);</li>
                                 <li>the hand and the moment in that hand that you selected;</li>
                                 <li>app and device facts: app version and build, platform and operating system version, device model (when available), language and region setting, game mode, and how completely the game was recorded;</li>
@@ -170,18 +192,13 @@ http://www.templatemo.com/tm-490-comila
                                 A report, including its game history, expires 30 days after our server receives it, and our regular cleanup then deletes it. After a report is deleted, we keep only a minimal record of its report ID and a pseudonymised (one-way hashed) form of your account ID, with none of the report's content, so the same report cannot be sent again. We keep this minimal record indefinitely. So that a report can include a hand, our game server keeps a separate private copy of some online hands for support in memory only, until the next hand starts, the game closes or 10 minutes after the hand ends. This support copy is stored only if a player in that game reports the hand. The stored copy is attached to that report and follows the report's 30-day period. A temporary copy used while attaching it expires 24 hours after the hand ends, and our regular cleanup then deletes it. If our staff save a private copy of a specific report to investigate it, they delete that copy within 30 days. A report that has not finished sending stays on your device for up to 7 days. You can remove it sooner with <strong>Manage saved reports</strong>.
                             </p>
                             <p>
-                                To ask us to delete a report sooner, email contact@playleh.com with the report reference that the app shows after you send it. If you played in a game that another player reported, email us with the approximate date and time of the game to ask about, or object to, our use of your hands and actions in that report. Any such report is deleted 30 days after we receive it. You can also email us to ask for a copy of, or a correction to, personal data we hold about you.
+                                Deleting your account also deletes the reports you sent. To ask us to delete a single report sooner, email contact@playleh.com with the report reference that the app shows after you send it. If you played in a game that another player reported, email us with the approximate date and time of the game to ask about, or object to, our use of your hands and actions in that report. Any such report is deleted 30 days after we receive it. You can also email us to ask for a copy of, or a correction to, personal data we hold about you.
                             </p>
+                            <h3>Data Security</h3>
                             <p>
-                                <h4>Data Security</h4>
+                                All communication between the application, the account deletion page and our servers is encrypted in transit (TLS / HTTPS / WSS).
                             </p>
-                            <p>
-                                All communication between the application and our servers is encrypted in transit (TLS / HTTPS / WSS).
-                            </p>
-                        </p>
-                        <p>
-                            <h4>Children’s Privacy</h4>
-                        </p>
+                        <h3>Children’s Privacy</h3>
                         <p>
                             The application does not address anyone under the age of 17.
                             We do not knowingly collect personally
@@ -193,23 +210,17 @@ http://www.templatemo.com/tm-490-comila
                             personal information, please contact us at contact@playleh.com so that
                             we will be able to do necessary actions.
                         </p>
+                        <h3>Changes to This Privacy Policy</h3>
                         <p>
-                            <h4>Changes to This Privacy Policy</h4>
+                            We post changes on this page. This policy first took effect on 6 November 2021.
                         </p>
-                        <p>
-                            We may update our Privacy Policy from
-                            time to time. Thus, you are advised to review this page
-                            periodically for any changes. we will
-                            notify you of any changes by posting the new Privacy Policy on
-                            this page.
-                        </p>
-                        <p>This policy is effective as of 2021-11-06. Last updated 2026-12-07: leaderboard alerts. Previously updated 2026-12-01: ranked leaderboards, guest accounts, notifications and account deletion.</p>
+                        <p id="leaderboard-update-notice">On 1 December 2026 we added ranked leaderboards, guest accounts, notifications and account deletion. On 7 December we added leaderboard alerts. On 28 December 2026 we added details about Supporter, billing, account deletion on the web and by email, and the coded account ID used for Analytics.</p>
                     </div>
                 </div>
             </div>
         </div>
     </div>
-</section>
+</main>
 <!-- footer section -->
 <footer>
     <div class="container">
@@ -220,6 +231,7 @@ http://www.templatemo.com/tm-490-comila
             <div class="col-md-4 col-sm-6">
                 <div class="wow fadeInUp" data-wow-delay="0.3s">
                     <ul class="list-unstyled">
+                        <li><a href="#about">Back to top</a></li>
                         <li><a href="https://playleh.com/" class="wow bounceIn">Home</a></li>
                         <li><a href="https://playleh.com/mahjongleh-rules.html" class="wow bounceIn">MahjongLeh Rules</a></li>
                         <li><a href="https://playleh.com/terms-of-service.html" class="wow bounceIn">Terms of Service</a></li>
@@ -228,25 +240,24 @@ http://www.templatemo.com/tm-490-comila
                 </div>
                 <div class="wow fadeInUp" data-wow-delay="0.3s">
                     <ul class="social-icon">
-                        <li><a href="https://t.me/mahjongleh" class="fa fa-brands fa-telegram wow bounceIn"></a></li>
-                        <li><a href="https://www.facebook.com/MahjongLehSG" class="fa fa-brands fa-facebook wow bounceIn"></a></li>
-                        <li><a href="https://twitter.com/mahjongleh" class="fa fa-brands fa-twitter wow bounceIn"></a></li>
-                        <li><a href="https://apps.apple.com/sg/app/mahjongleh/id1546705439" class="fa fa-brands fa-apple wow bounceIn"></a></li>
-                        <li><a href="https://play.google.com/store/apps/details?id=com.playleh.mahjongleh" class="fa fa-brands fa-google-play wow bounceIn"></a></li>
+                        <li><a href="https://t.me/mahjongleh" class="fa fa-brands fa-telegram wow bounceIn" aria-label="Telegram"></a></li>
+                        <li><a href="https://www.facebook.com/MahjongLehSG" class="fa fa-brands fa-facebook wow bounceIn" aria-label="Facebook"></a></li>
+                        <li><a href="https://twitter.com/mahjongleh" class="fa fa-brands fa-twitter wow bounceIn" aria-label="Twitter"></a></li>
+                        <li><a href="https://apps.apple.com/sg/app/mahjongleh/id1546705439" class="fa fa-brands fa-apple wow bounceIn" aria-label="App Store"></a></li>
+                        <li><a href="https://play.google.com/store/apps/details?id=com.playleh.mahjongleh" class="fa fa-brands fa-google-play wow bounceIn" aria-label="Google Play"></a></li>
                     </ul>
                 </div>
                 <div class="wow fadeInUp" data-wow-delay="0.3s">
                     <p class="copyright-text">Copyright &copy; 2026 PlayLeh LLP <br>
-                    </div>
-                    Designed by <a rel="nofollow" href="http://www.google.com/+templatemo" target="_parent">Templatemo</a></p>
+                        Designed by <a rel="nofollow" href="http://www.google.com/+templatemo" target="_parent">Templatemo</a></p>
                 </div>
-                <div class="col-md-1 col-sm-1"></div>
-                <div class="col-md-4 col-sm-5"></div>
             </div>
+            <div class="col-md-1 col-sm-1"></div>
+            <div class="col-md-4 col-sm-5"></div>
         </div>
-    </footer>
-    <!-- Back top -->
-    <a href="#back-top" class="go-top"><i class="fa fa-angle-up"></i></a>
+    </div>
+</footer>
+
     <!-- javscript js -->
     <script src="js/jquery.js"></script>
     <script src="js/bootstrap.min.js"></script>
