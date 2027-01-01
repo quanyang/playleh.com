@@ -54,8 +54,9 @@
 
   // A shared link should reveal the chosen rule even when the section starts collapsed.
   function revealRule() {
-    const target = document.querySelector(".setup details:target");
-    if (target) target.open = true;
+    // During a fresh page load the fragment is available before CSS :target is set.
+    const target = document.getElementById(location.hash.slice(1));
+    if (target?.matches(".setup details")) target.open = true;
   }
 
   window.addEventListener("hashchange", revealRule);

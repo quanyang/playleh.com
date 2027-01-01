@@ -25,8 +25,19 @@ async function check(browser, javaScriptEnabled) {
   });
 
   for (const name of ["", "game-setup.html", "supporter.html"]) {
-    await page.goto(origin + name);
-    assert.equal(await page.locator("link[rel=canonical]").getAttribute("href"), origin + name);
+    // Referral parameters must survive without becoming part of the preferred URL (#48).
+    const referral = origin + name + "?utm_source=appagg.com";
+    await page.goto(referral);
+    assert.equal(page.url(), referral);
+    assert.equal(await page.locator("head link[rel=canonical]").getAttribute("href"), origin + name);
+    assert.equal(await page.locator("a.brand").evaluate((link) => link.href), origin);
+    assert.equal(
+      await page
+        .locator("footer")
+        .getByText("Home", { exact: true })
+        .evaluate((link) => link.href),
+      origin,
+    );
     for (const width of [320, 390, 768, 820, 1360]) {
       await page.setViewportSize({ width, height: 844 });
       assert(
@@ -121,8 +132,11 @@ async function check(browser, javaScriptEnabled) {
         assert(await page.locator("#all-matching").isChecked());
         assert.equal(await page.locator("#fei-tiles img").count(), n);
       }
+      // Leaving the referral URL forces a fresh page load. Then navigate within the same document.
       await page.goto(origin + name + "#seven-pairs");
       await page.waitForSelector("#seven-pairs[open]");
+      await page.goto(origin + name + "#animal-special");
+      await page.waitForSelector("#animal-special[open]");
     } else if (name === "supporter.html") {
       for (const view of ["green", "studio", "blue"]) {
         await page.locator('label[for="look-' + view + '"]').click();
