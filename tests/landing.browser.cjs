@@ -97,6 +97,18 @@ async function check(browser, javaScriptEnabled) {
         await page.locator('[aria-controls="' + state + '"]').click();
         assert(await page.locator("#" + state).isVisible());
       }
+      // High contrast must distinguish keyboard focus from the selected count.
+      await page.emulateMedia({ forcedColors: "active" });
+      const selected = page.locator(".setup-count :checked + span");
+      const outline = () => selected.evaluate((el) => getComputedStyle(el).outlineStyle);
+      await page.locator("#all-matching").focus();
+      const unfocused = await outline();
+      await page.keyboard.press("Shift+Tab");
+      assert(await page.locator(".setup-count :checked:focus-visible").count());
+      assert.equal(unfocused, "none");
+      assert.notEqual(await outline(), "none");
+      assert.equal(await selected.evaluate((el) => getComputedStyle(el).textDecorationLine), "underline");
+      await page.emulateMedia({ forcedColors: "none" });
       for (const n of [4, 8, 12, 16, 20, 24, 28]) {
         await page.locator('[name="fei-count"][value="' + n + '"]').check();
         const option = page.locator("#all-matching");

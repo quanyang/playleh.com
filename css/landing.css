@@ -750,6 +750,7 @@ h3 {
     background: none;
   }
   .pick button[aria-pressed="true"],
+  .setup-count input:checked + span,
   .supporter-picker input:checked + label {
     text-decoration: underline;
     text-underline-offset: 0.2em;
