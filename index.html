@@ -1,119 +1,424 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-B77QZL1F56"></script>
-    <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-
-        gtag('config', 'G-B77QZL1F56');
-    </script>
-    <meta charset="utf-8">
-    <link rel="canonical" href="https://playleh.com/">
-    <title>PlayLeh</title>
-<!--
-    Comila Template
-    http://www.templatemo.com/tm-490-comila
-    -->
-    <meta http-equiv="X-UA-Compatible" content="IE=Edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="keywords" content="playleh, mahjongleh, mahjong leh, sgmahjong, singapore mahjong">
-    <meta name="description" content="Mahjongleh is a multiplayer mahjong game following the Singapore rules.">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MahjongLeh — Singapore Mahjong with Friends, Fei &amp; House Rules</title>
+    <meta
+      name="description"
+      content="Play Singapore Mahjong free on iPhone, iPad and Android. Invite friends, fill empty seats with bots or play solo. Choose Fei, instant wins and your own scoring rules."
+    />
     <meta name="facebook-domain-verification" content="maitbfbysuqpx4pe8ht8ewky8w0tkv" />
-    <meta property="og:title" content="MahjongLeh by PlayLeh">
-    <meta property="og:description" content="Singapore's #1 Mahjong App">
-    <meta property="og:image" content="https://playleh.com/images/mahjongleh.png">
-    <meta property="og:url" content="https://playleh.com">
-    <meta property="og:type" content="website">
-<!-- stylesheets css -->
-<link rel="stylesheet" href="css/bootstrap.min.css">
-<link rel="stylesheet" href="css/animate.min.css">
-<link rel="stylesheet" href="css/et-line-font.css">
-<link rel="stylesheet" href="css/font-awesome.min.css">
-<link rel="stylesheet" href="css/brands.min.css">
-<link rel="stylesheet" href="css/solid.min.css">
-<link rel="stylesheet" href="css/vegas.min.css">
-<link rel="stylesheet" href="css/style.css">
-<link href='https://fonts.googleapis.com/css?family=Rajdhani:400,500,700' rel='stylesheet' type='text/css'>
-<link rel="icon" href="/favicon.ico" type="image/x-icon">
-</head>
-<body>
-<!-- about section -->
-<section id="about">
-    <div class="container">
-        <div class="row">
-            <div class="col-md-6 col-sm-12">
-                <br/>
-                <br/>
-                <br/>
-                <img src="images/about-img.png" class="img-responsive wow fadeInUp" alt="About">
+    <link rel="canonical" href="https://playleh.com/" />
+    <link rel="icon" href="favicon.ico" />
+    <meta property="og:title" content="MahjongLeh — Singapore Mahjong with Friends, Fei &amp; House Rules" />
+    <meta
+      property="og:description"
+      content="Play Singapore Mahjong free on iPhone, iPad and Android. Invite friends, fill empty seats with bots or play solo. Choose Fei, instant wins and your own scoring rules."
+    />
+    <meta property="og:image" content="https://playleh.com/images/landing/home-share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:url" content="https://playleh.com/" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="css/landing.css" />
+
+    <script src="js/landing.js" defer></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "MahjongLeh",
+        "alternateName": "PlayLeh",
+        "url": "https://playleh.com/"
+      }
+    </script>
+  </head>
+  <body class="home-page" id="back-top">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="masthead">
+      <div class="wrap nav-row">
+        <a class="brand" href="/" aria-label="MahjongLeh home">
+          <img src="images/landing/logo.webp" width="480" height="140" alt="MahjongLeh" />
+        </a>
+        <nav class="navigation" aria-label="Main">
+          <a href="game-setup.html">Game Setup</a>
+          <a href="supporter.html">Supporter</a>
+          <a href="mahjongleh-rules.html">Rules</a>
+          <a class="get-app" href="#download">Get the app ↓</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+      <div class="felt">
+        <div class="wrap hero" id="about">
+          <div>
+            <h1>
+              Singapore
+              <br />
+              Mahjong.
+              <span class="accent">Your house rules.</span>
+            </h1>
+            <p>
+              Play free with friends on iPhone, iPad and Android. Keep it Classic or add Fei jokers, Seven Pairs
+              and instant wins.
+            </p>
+            <div class="stores">
+              <a data-store="apple" href="https://apps.apple.com/sg/app/mahjongleh/id1546705439">
+                <img
+                  class="badge"
+                  src="images/badge.png"
+                  width="160"
+                  height="54"
+                  alt="Download on the App Store"
+                />
+              </a>
+              <a
+                data-store="google"
+                href="https://play.google.com/store/apps/details?id=com.playleh.mahjongleh"
+              >
+                <img
+                  class="badge"
+                  src="images/google-play-badge.png"
+                  width="576"
+                  height="180"
+                  alt="Get it on Google Play"
+                />
+              </a>
             </div>
-            <div class="col-md-6 col-sm-12">
-                <div class="about-thumb">
-                    <div class="section-title">
-                        <h1 class="wow fadeIn" data-wow-delay="0.2s">MahjongLeh</h1>
-                        <h3 class="wow fadeInUp" data-wow-delay="0.4s">MahjongLeh is Singapore's #1 mahjong app.</h3>
-                    </div>
-                    <div class="wow fadeInUp" data-wow-delay="0.6s">
-                        <p>MahjongLeh follows the Singapore's twist on the popular table game, Mahjong.</p>
-                        <p>Compared to the other variations of Mahjong around the world, there are four additional animal tiles (mouse, cockerel, cat, and the centipede) and an alternative scoring system in Singapore Mahjong.</p>
-                        <p>Read more about MahjongLeh's rules <a href="https://playleh.com/mahjongleh-rules.html">here</a>.</p>
-                        <p class="app-badges wow fadeInUp" data-wow-delay="0.8s">
-                            <a href="https://apps.apple.com/sg/app/mahjongleh/id1546705439"><img src="images/badge.png" width="160" height="54" alt="Download on the App Store"></a>
-                            <a href="https://play.google.com/store/apps/details?id=com.playleh.mahjongleh"><img src="images/google-play-badge.png" width="173" height="54" alt="Get it on Google Play"></a>
-                        </p>
-                    </div>
-                </div>
+            <a class="link" href="#rules">Try a house rule &nbsp; ↓</a>
+          </div>
+          <figure class="shot">
+            <a href="images/landing/fei-board.webp">
+              <img
+                class="board"
+                fetchpriority="high"
+                src="images/landing/fei-board.webp"
+                width="2424"
+                height="1080"
+                alt="Enlarge a Fei hand offering Qi Fei, Dun and Gang"
+              />
+            </a>
+            <span class="star" aria-hidden="true">✦</span>
+            <div class="fan" aria-hidden="true">
+              <img src="images/landing/bamboo-2.webp" width="204" height="300" alt="" />
+              <img src="images/landing/joker-1.webp" width="204" height="300" alt="" />
+              <img src="images/landing/bamboo-4.webp" width="204" height="300" alt="" />
             </div>
+          </figure>
         </div>
-    </div>
-</section>
-<!-- footer section -->
-<footer>
-    <div class="container">
+      </div>
+      <section class="wrap" id="rules">
         <div class="row">
-            <svg class="svgcolor-light" preserveAspectRatio="none" viewBox="0 0 100 102" height="70" width="100%" version="1.1" xmlns="http://www.w3.org/2000/svg">
-                <path d="M0 0 L50 100 L100 0 Z"></path>
-            </svg>
-            <div class="col-md-4 col-sm-6">
-                <div>
-                    <ul class="list-unstyled">
-                        <li><a href="https://playleh.com/">Home</a></li>
-                        <li><a href="https://playleh.com/mahjongleh-rules.html">MahjongLeh Rules</a></li>
-                        <li><a href="https://playleh.com/terms-of-service.html">Terms of Service</a></li>
-                        <li><a href="https://playleh.com/privacy-policy.html"> Privacy Policy</a></li>
-                        <li><a href="https://playleh.com/account-deletion.html">Delete MahjongLeh Account</a></li>
-                    </ul>
-                </div>
-                <div class="wow fadeInUp" data-wow-delay="0.3s">
-                    <ul class="social-icon">
-                        <li><a href="https://t.me/mahjongleh" class="fa fa-brands fa-telegram wow bounceIn"></a></li>
-                        <li><a href="https://www.facebook.com/MahjongLehSG" class="fa fa-brands fa-facebook wow bounceIn"></a></li>
-                        <li><a href="https://twitter.com/mahjongleh" class="fa fa-brands fa-twitter wow bounceIn"></a></li>
-                        <li><a href="https://apps.apple.com/sg/app/mahjongleh/id1546705439" class="fa fa-brands fa-apple wow bounceIn"></a></li>
-                        <li><a href="https://play.google.com/store/apps/details?id=com.playleh.mahjongleh" class="fa fa-brands fa-google-play wow bounceIn"></a></li>
-                    </ul>
-                </div>
-                <div class="wow fadeInUp" data-wow-delay="0.3s">
-                    <p class="copyright-text">Copyright &copy; 2027 PlayLeh LLP <br>
-                    </div>
-                    Designed by <a rel="nofollow" href="http://www.google.com/+templatemo" target="_parent">Templatemo</a></p>
-                </div>
-                <div class="col-md-1 col-sm-1"></div>
-                <div class="col-md-4 col-sm-5"></div>
-            </div>
+          <div>
+            <div class="strap">Free house rules</div>
+            <h2>How does your table play?</h2>
+          </div>
+          <div class="pick" data-picker="rule" role="group" aria-label="Example rule" hidden>
+            <button aria-controls="instant" aria-pressed="true">Instant wins</button>
+            <button aria-controls="fei" aria-pressed="false">Fei</button>
+            <button aria-controls="pairs" aria-pressed="false">Seven Pairs</button>
+          </div>
         </div>
+        <div class="split demo" id="instant">
+          <figure class="stage">
+            <div aria-hidden="true" class="rack">
+              <span>
+                <img src="images/landing/dragon-2.webp" width="204" height="300" alt="" />
+                <img src="images/landing/dragon-2.webp" width="204" height="300" alt="" />
+                <img src="images/landing/dragon-2.webp" width="204" height="300" alt="" />
+              </span>
+              <span>
+                <img src="images/landing/dragon-3.webp" width="204" height="300" alt="" />
+                <img src="images/landing/dragon-3.webp" width="204" height="300" alt="" />
+                <img src="images/landing/dragon-3.webp" width="204" height="300" alt="" />
+              </span>
+              <span>
+                <img src="images/landing/dragon-1.webp" width="204" height="300" alt="" />
+                <img src="images/landing/dragon-1.webp" width="204" height="300" alt="" />
+                <img src="images/landing/dragon-1.webp" width="204" height="300" alt="" />
+              </span>
+            </div>
+            <figcaption class="tile-label">Three sets of Dragons · No wildcards</figcaption>
+          </figure>
+          <div>
+            <h3>Is this already a win?</h3>
+            <button class="switch" role="switch" aria-checked="true" aria-controls="instant-answer" hidden>
+              Three Great Scholars instant win
+            </button>
+            <div class="outcome" id="instant-answer" aria-live="polite" aria-atomic="true">
+              <p data-enabled>
+                <noscript><strong>Three Great Scholars instant win on.</strong></noscript>
+                Yes, if you meet the minimum score. With all three Dragon sets made without wildcards, you can
+                take the win now or keep playing.
+              </p>
+              <p data-disabled>
+                <noscript><strong>Off.</strong></noscript>
+                In Classic, these three sets alone don’t win the hand. You still need a fourth set and a pair.
+              </p>
+            </div>
+            <a class="link" href="mahjongleh-rules.html#honor-instant-wins">Three Great Scholars rules →</a>
+          </div>
+        </div>
+        <div class="split demo" id="fei">
+          <figure class="stage">
+            <div aria-hidden="true" class="rack pairs">
+              <span>
+                <img src="images/landing/bamboo-8.webp" width="204" height="300" alt="" />
+                <img src="images/landing/joker-1.webp" width="204" height="300" alt="" />
+              </span>
+              <span class="discard">
+                <img src="images/landing/bamboo-8.webp" width="204" height="300" alt="" />
+              </span>
+            </div>
+            <figcaption class="tile-label">Your 8 Bamboo and Fei · A discarded 8 Bamboo</figcaption>
+          </figure>
+          <div>
+            <h3>Can you Pong with a Fei?</h3>
+            <button class="switch" role="switch" aria-checked="true" aria-controls="fei-answer" hidden>
+              Open Fei with Any Pong
+            </button>
+            <div class="outcome" id="fei-answer" aria-live="polite" aria-atomic="true">
+              <p data-enabled>
+                <noscript><strong>Open Fei with Any Pong on.</strong></noscript>
+                Yes. With Any Pong allowed, your wildcard can stand in for the third 8 Bamboo if the discard is
+                otherwise legal.
+              </p>
+              <p data-disabled>
+                <noscript><strong>Off.</strong></noscript>
+                With Closed Fei, you can’t use a wildcard to claim this discard for Pong.
+              </p>
+            </div>
+            <a class="link" href="mahjongleh-rules.html#fei-claims">Fei rules →</a>
+          </div>
+        </div>
+        <div class="split demo" id="pairs">
+          <figure class="stage">
+            <div aria-hidden="true" class="rack pairs">
+              <span>
+                <img src="images/landing/bamboo-4.webp" width="204" height="300" alt="" />
+                <img src="images/landing/bamboo-4.webp" width="204" height="300" alt="" />
+              </span>
+              <span>
+                <img src="images/landing/bamboo-4.webp" width="204" height="300" alt="" />
+                <img src="images/landing/bamboo-4.webp" width="204" height="300" alt="" />
+              </span>
+            </div>
+            <figcaption class="tile-label">Four identical tiles · All in your hand</figcaption>
+          </figure>
+          <div>
+            <h3>One Gang or two pairs?</h3>
+            <button class="switch" role="switch" aria-checked="true" aria-controls="pairs-answer" hidden>
+              Allow four identical tiles as two pairs
+            </button>
+            <div class="outcome" id="pairs-answer" aria-live="polite" aria-atomic="true">
+              <p data-enabled>
+                <noscript><strong>Allow four identical tiles as two pairs on.</strong></noscript>
+                These can count as two of your seven pairs. Keep all four tiles in your hand without declaring a
+                Gang.
+              </p>
+              <p data-disabled>
+                <noscript><strong>Off.</strong></noscript>
+                Four identical tiles rule out Seven Pairs here. You can still try to make a standard hand.
+              </p>
+            </div>
+            <a class="link" href="mahjongleh-rules.html#seven-pairs">Seven Pairs rules →</a>
+          </div>
+        </div>
+      </section>
+      <section class="wrap line" id="setup">
+        <div class="split detail">
+          <div>
+            <div class="strap">Game Setup</div>
+            <h2>Settle it before the first deal.</h2>
+            <p>Set up a solo game or host a private table. Every house rule and scoring option is free.</p>
+            <details>
+              <summary>How many Tai to win?</summary>
+              <p>
+                Choose the minimum score in Tai, the points a hand earns. Set a cap for payments or switch on
+                Zimo Only to require a self-draw for ordinary wins.
+              </p>
+            </details>
+            <details>
+              <summary>What can a Fei do?</summary>
+              <p>
+                Add 4 to 28 wildcards. Decide what you can claim with them, when you can take one back with Qi
+                Fei and whether your opening Fei can win the hand.
+              </p>
+            </details>
+            <details>
+              <summary>Which hands count?</summary>
+              <p>
+                Allow instant wins for Dragons or Winds, choose how to score Seven Pairs or add an award for
+                Pure Green Suit.
+              </p>
+            </details>
+            <details>
+              <summary>Who pays for Animals, Flowers and Gangs?</summary>
+              <p>
+                Try Animal Special or Bite Flowers. Decide who pays if a replacement tile after a Gang completes
+                an Animal pair.
+              </p>
+            </details>
+            <a class="link" href="game-setup.html">Explore Game Setup →</a>
+          </div>
+          <figure>
+            <a class="screen-image" id="wins-shot" href="images/landing/instant.webp">
+              <img
+                src="images/landing/instant.webp"
+                width="1920"
+                height="883"
+                loading="lazy"
+                alt="Enlarge Game Setup showing the two instant win options"
+              />
+            </a>
+            <a class="screen-image" id="fei-shot" href="images/landing/fei-setup.webp" hidden>
+              <img
+                src="images/landing/fei-setup.webp"
+                width="1920"
+                height="883"
+                loading="lazy"
+                alt="Enlarge the Fei tile settings"
+              />
+            </a>
+            <div class="pick" role="group" aria-label="Game Setup screens" data-picker="setup" hidden>
+              <button aria-controls="wins-shot" aria-pressed="true">Instant wins</button>
+              <button aria-controls="fei-shot" aria-pressed="false">Fei settings</button>
+            </div>
+          </figure>
+        </div>
+      </section>
+      <section class="wrap line">
+        <div class="strap">Play together</div>
+        <h2>Only three of you tonight?</h2>
+        <div class="modes">
+          <div>
+            <h3>Invite friends.</h3>
+            <p>Start a private table across iPhone, iPad and Android. Bots fill the empty seats.</p>
+          </div>
+          <div>
+            <h3>Find a table.</h3>
+            <p>Jump into Quick Match for a game of Singapore Classic.</p>
+          </div>
+          <div>
+            <h3>Play solo.</h3>
+            <p>Try your group’s rules against three computer opponents before game night.</p>
+          </div>
+        </div>
+      </section>
+      <section class="wrap line score">
+        <figure>
+          <a class="screen-image" href="images/landing/summary.webp">
+            <img
+              src="images/landing/summary.webp"
+              width="2424"
+              height="1080"
+              loading="lazy"
+              alt="Enlarge the end-of-hand Game Summary"
+            />
+          </a>
+        </figure>
+        <div>
+          <div class="strap">Game Summary</div>
+          <h2>How many Tai is that?</h2>
+          <p>
+            Seven Tai, but the table caps the payout at five. Game Summary shows where each point came from —
+            one for the concealed hand, one for the Red Dragon triplet, two for Flowers and three for Animals.
+          </p>
+          <a class="link" href="mahjongleh-rules.html#scoring">See how scoring works →</a>
+        </div>
+      </section>
+      <section class="member" id="supporter">
+        <div class="wrap split">
+          <figure>
+            <a class="screen-image" id="green-shot" href="images/landing/green.webp" hidden>
+              <img
+                class="boardshot"
+                src="images/landing/green.webp"
+                width="1688"
+                height="780"
+                loading="lazy"
+                alt="Enlarge the green table"
+              />
+            </a>
+            <a class="screen-image" id="blue-shot" href="images/landing/blue.webp">
+              <img
+                class="boardshot"
+                src="images/landing/blue.webp"
+                width="1688"
+                height="780"
+                loading="lazy"
+                alt="Enlarge the blue table with a Koi nameplate"
+              />
+            </a>
+            <a class="screen-image" id="studio-shot" href="images/landing/studio.webp" hidden>
+              <img
+                class="boardshot"
+                src="images/landing/studio.webp"
+                width="1920"
+                height="883"
+                loading="lazy"
+                alt="Enlarge Table Studio"
+              />
+            </a>
+            <div class="pick" data-picker="table" role="group" aria-label="Compare designs" hidden>
+              <button aria-pressed="false" aria-controls="green-shot">Green felt</button>
+              <button aria-pressed="true" aria-controls="blue-shot">Blue felt + Koi</button>
+              <button aria-pressed="false" aria-controls="studio-shot">Table Studio</button>
+            </div>
+          </figure>
+          <div>
+            <div class="strap">Supporter preview</div>
+            <h2>
+              Make the table
+              <span class="accent">yours.</span>
+            </h2>
+            <p>
+              Choose the felt and tile backs your friends see when you host a compatible private game. Play
+              ad-free and put your name on an illustrated nameplate.
+            </p>
+            <p>Supporter is optional. Classic, Fei and every house rule stay free.</p>
+            <a class="link" href="supporter.html">Preview all Supporter benefits →</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <section class="wrap download" id="download">
+      <h2>Get the group together.</h2>
+      <div class="stores">
+        <a data-store="apple" href="https://apps.apple.com/sg/app/mahjongleh/id1546705439">
+          <img class="qr" loading="lazy" width="135" height="135" src="images/landing/apple-qr.svg" alt="" />
+          <img class="badge" src="images/badge.png" width="160" height="54" alt="Download on the App Store" />
+        </a>
+        <a data-store="google" href="https://play.google.com/store/apps/details?id=com.playleh.mahjongleh">
+          <img class="qr" loading="lazy" width="135" height="135" src="images/landing/google-qr.svg" alt="" />
+          <img
+            class="badge"
+            src="images/google-play-badge.png"
+            width="576"
+            height="180"
+            alt="Get it on Google Play"
+          />
+        </a>
+      </div>
+      <p>Scan a code with your phone to download MahjongLeh for free.</p>
+    </section>
+    <footer class="wrap line bottom">
+      <div>
+        <a href="/">Home</a>
+        <a href="mahjongleh-rules.html">Game rules</a>
+        <a href="terms-of-service.html">Terms of Service</a>
+        <a href="privacy-policy.html">Privacy Policy</a>
+        <a href="account-deletion.html">Delete account</a>
+      </div>
+      <div>
+        <a href="https://t.me/mahjongleh">Telegram</a>
+        <a href="https://www.facebook.com/MahjongLehSG">Facebook</a>
+        <a href="https://twitter.com/mahjongleh">X</a>
+      </div>
+      <span>© 2027 PlayLeh LLP</span>
     </footer>
-<!-- Back top -->
-<a href="#back-top" class="go-top"><i class="fa fa-angle-up"></i></a>
-<!-- javscript js -->
-<script src="js/jquery.js"></script>
-<script src="js/bootstrap.min.js"></script>
-<script src="js/vegas.min.js"></script>
-<script src="js/wow.min.js"></script>
-<script src="js/smoothscroll.js"></script>
-<script src="js/custom.js"></script>
-</body>
+  </body>
 </html>
