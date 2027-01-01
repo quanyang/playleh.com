@@ -65,22 +65,6 @@ img {
   opacity: 0.085;
   background-image: url("data:image/svg+xml,%3Csvg width='150' height='150' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.97' d='M0 0h150v150H0z'/%3E%3C/svg%3E");
 }
-.felt:after {
-  content: "";
-  position: absolute;
-  width: 62vw;
-  aspect-ratio: 1;
-  right: -5%;
-  top: 6%;
-  border: 1px solid #ffda8138;
-  border-radius: 50%;
-  box-shadow:
-    0 0 0 12px #014b3815,
-    0 0 0 13px #ffda8129,
-    0 0 0 77px #014b3815,
-    0 0 0 78px #ffda811f;
-  z-index: -1;
-}
 .nav-row,
 .navigation,
 .stores,
@@ -177,7 +161,6 @@ h1 em {
 }
 .shot {
   position: relative;
-  transform: rotate(-3deg);
   margin: 0 3% 0 0;
 }
 .board {
@@ -625,7 +608,7 @@ h3 {
   }
   .hero {
     text-align: center;
-    padding: 35px 0 73px;
+    padding: 35px 0 clamp(73px, 18vw, 122px);
     gap: 42px;
   }
   h1 {
@@ -655,11 +638,6 @@ h3 {
       0 0 0 5px #87887a,
       0 0 0 7px #182a27,
       0 16px 23px #001d1a91;
-  }
-  .felt:after {
-    top: 57%;
-    width: 112vw;
-    right: -6%;
   }
   .home-page section.wrap,
   .member .wrap {
