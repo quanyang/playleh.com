@@ -13,11 +13,7 @@
   padding-block: clamp(48px, 5.6vw, 86px);
 }
 
-.setup .setup-intro .strap {
-  color: var(--gold);
-}
-
-.setup .setup-intro p:not(.strap),
+.setup .setup-intro p,
 .setup .setup-mix p:not(.strap),
 .setup .setup-options h2 + p {
   font-size: clamp(17px, 1.36vw, 20px);
@@ -89,7 +85,7 @@
 .setup .setup-count legend {
   padding: 0 0 8px;
   font-size: 15px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .setup .setup-count div {
@@ -118,7 +114,7 @@
   display: grid;
   place-items: center;
   font-size: 16px;
-  font-weight: 650;
+  font-weight: 600;
   min-height: 44px;
   border-radius: 12px;
   border: 1px solid #063e3455;
@@ -146,7 +142,7 @@
   min-height: 44px;
   margin-top: 8px;
   font-size: 16px;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -204,10 +200,9 @@
 .setup .setup-preview strong {
   display: block;
   color: var(--gold);
-  font:
-    bold clamp(24px, 2.4vw, 35px) / 1.2 Georgia,
-    serif;
-  letter-spacing: -0.035em;
+  font-size: clamp(22px, 2.15vw, 30px);
+  line-height: 1.2;
+  letter-spacing: -0.025em;
   margin-bottom: 8px;
 }
 

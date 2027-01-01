@@ -17,13 +17,8 @@
 }
 
 .supporter-hero .strap,
-.supporter-hero .link,
-.supporter-hero em {
+.supporter-hero .link {
   color: var(--gold);
-}
-
-.supporter-hero h1 {
-  text-wrap: balance;
 }
 
 .supporter-lead {
@@ -61,7 +56,7 @@
   border: 1px solid #ffffff75;
   border-radius: 30px;
   font-size: 15px;
-  font-weight: 650;
+  font-weight: 600;
   min-height: 44px;
   cursor: pointer;
 }
@@ -135,7 +130,6 @@
 }
 
 .supporter-stories h3 {
-  font-size: clamp(26px, 2.2vw, 34px);
   margin: 26px 0 10px;
 }
 
